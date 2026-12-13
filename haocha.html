@@ -878,4 +878,781 @@
     <!-- Personal Primary Account Status & Switch Bar -->
     <div class="primary-banner">
       <div>
-        <div style="
+        <div style="font-weight:900;font-size:1.08rem;color:var(--tea-dark)">我的主帳號</div>
+        <div id="primaryBannerText" class="muted">尚未設定主帳號</div>
+      </div>
+      <div class="gap-row">
+        <button type="button" class="btn btn-soft-tea" id="bannerSwitchBtn">切換帳號</button>
+        <button type="button" class="btn btn-gold" id="bannerAddBtn">＋ 新增帳號</button>
+      </div>
+    </div>
+
+    <div class="account-notice-box" id="noAccountNotice">
+      <div>
+        <div style="font-weight:900;font-size:1.05rem">尚未設定主帳號</div>
+        <div class="muted">先到茶莊金庫新增一個帳號，點單收入就會自動記入該帳號，資料彼此隔離。</div>
+      </div>
+      <button type="button" class="btn btn-tea" id="noticeGoVaultBtn">前往金庫新增</button>
+    </div>
+
+    <!-- Tab 1: POS Ordering -->
+    <section class="page-panel active" id="view-order">
+      <div class="grid-pos">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🍵 茶品菜單</h2>
+            <span class="muted">點「加入」放進購物車</span>
+          </div>
+          <div class="menu-grid" id="menuGrid"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🧺 購物車</h2>
+            <button type="button" class="btn btn-soft-danger" id="clearCartBtn">清空</button>
+          </div>
+          <div class="cart-list" id="cartList"></div>
+          <div class="total-banner"><span>總金額</span><span id="cartTotal">NT$ 0</span></div>
+          <label class="label" for="customerNameInput">顧客稱呼（可留空）</label>
+          <input class="input" id="customerNameInput" type="text" placeholder="例如：王先生" maxlength="30" />
+          <div style="height:12px"></div>
+          <button type="button" class="btn btn-tea btn-block" id="checkoutBtn">結帳並取號</button>
+          <p class="muted" id="checkoutHint" style="margin:10px 0 0"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Queue -->
+    <section class="page-panel" id="view-queue">
+      <div class="grid-queue">
+        <div class="board-hero">
+          <span class="board-pill">目前叫號</span>
+          <div class="board-num" id="boardNum">—</div>
+          <div class="muted" id="boardSub">尚無叫號</div>
+          <div class="gap-row" style="justify-content:center;margin-top:18px">
+            <button type="button" class="btn btn-gold" id="callNextBtn">📣 叫下一號</button>
+            <button type="button" class="btn btn-soft-tea" id="completeCurrentBtn">完成目前號碼</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🎟️ 自助取號</h2></div>
+          <label class="label" for="ticketNameInput">稱呼（可留空）</label>
+          <input class="input" id="ticketNameInput" type="text" placeholder="例如：陳小姐" maxlength="30" />
+          <div style="height:12px"></div>
+          <button type="button" class="btn btn-tea btn-block" id="takeTicketBtn">取一個號碼</button>
+          <p class="muted" style="margin:10px 0 0">點單結帳也會自動產生號碼加入下方清單。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">📋 叫號清單</h2>
+          <button type="button" class="btn btn-soft-danger" id="clearDoneBtn">清除已完成</button>
+        </div>
+        <div id="queueList"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Vault -->
+    <section class="page-panel" id="view-vault">
+      <div class="vault-banner">
+        <div>
+          <div style="font-weight:800;opacity:.92" id="vaultAccountLabel">主帳號金庫</div>
+          <div class="vault-balance" id="vaultBalance">NT$ 0</div>
+          <div class="vault-pills">
+            <span class="vault-pill" id="vaultInPill">總收入 NT$ 0</span>
+            <span class="vault-pill" id="vaultOutPill">總支出 NT$ 0</span>
+            <span class="vault-pill" id="vaultCountPill">交易 0 筆</span>
+          </div>
+        </div>
+        <button type="button" class="plus-btn" id="addAccountBtn" aria-label="新增帳號">＋<span style="font-size:1rem">新增帳號</span></button>
+      </div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-head">
+          <h2 class="card-title">👥 帳號清單</h2>
+          <span class="muted">點卡片設為主帳號</span>
+        </div>
+        <div class="account-grid" id="accountGrid"></div>
+      </div>
+
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">💵 存入 / 支出</h2></div>
+          <label class="label" for="ledgerAmountInput">金額（NT$）</label>
+          <input class="input" id="ledgerAmountInput" type="number" inputmode="numeric" min="1" step="1" placeholder="例如：500" />
+          <div class="quick-grid">
+            <button type="button" class="quick-btn quick-in" data-quick="100">+100</button>
+            <button type="button" class="quick-btn quick-in" data-quick="500">+500</button>
+            <button type="button" class="quick-btn quick-in" data-quick="1000">+1000</button>
+          </div>
+          <label class="label" for="ledgerNoteInput">備註（可留空）</label>
+          <input class="input" id="ledgerNoteInput" type="text" placeholder="例如：賣茶收入、進貨" maxlength="60" />
+          <div style="height:14px"></div>
+          <div class="gap-row">
+            <button type="button" class="btn btn-tea" id="depositBtn" style="flex:1">存入</button>
+            <button type="button" class="btn btn-danger" id="withdrawBtn" style="flex:1">支出</button>
+          </div>
+          <p class="muted" style="margin:10px 0 0">金額會記在目前主帳號底下。</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🧾 交易紀錄</h2></div>
+          <div id="ledgerList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Admin -->
+    <section class="page-panel" id="view-admin">
+      <div class="lock-box" id="adminLockBox">
+        <div class="lock-badge">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </div>
+        <h2 class="card-title" style="justify-content:center">莊主管理</h2>
+        <p class="muted">請輸入管理 PIN。第一次使用預設 PIN 是 <b>1234</b>，進入後可在下方修改。</p>
+        <label class="label" for="adminPinInput" style="text-align:left">管理 PIN</label>
+        <input class="input" id="adminPinInput" type="password" inputmode="numeric" placeholder="輸入 PIN" maxlength="12" />
+        <div style="height:14px"></div>
+        <button type="button" class="btn btn-tea btn-block" id="adminUnlockBtn">進入管理</button>
+      </div>
+
+      <div id="adminContent" style="display:none">
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">🍃 新增 / 編輯茶品</h2></div>
+            <input type="hidden" id="teaEditId" />
+            <label class="label" for="teaNameInput">茶品名稱</label>
+            <input class="input" id="teaNameInput" type="text" placeholder="例如：高山烏龍" maxlength="40" />
+            <div style="height:10px"></div>
+            <label class="label" for="teaCategoryInput">分類</label>
+            <input class="input" id="teaCategoryInput" type="text" placeholder="例如：烏龍茶" maxlength="20" />
+            <div style="height:10px"></div>
+            <label class="label" for="teaPriceInput">價格（NT$）</label>
+            <input class="input" id="teaPriceInput" type="number" inputmode="numeric" min="0" step="1" placeholder="例如：120" />
+            <div style="height:14px"></div>
+            <div class="gap-row">
+              <button type="button" class="btn btn-tea" id="saveTeaBtn" style="flex:1">儲存茶品</button>
+              <button type="button" class="btn btn-outline" id="cancelTeaEditBtn">取消編輯</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">⚙️ 系統設定</h2></div>
+            <label class="label" for="newPinInput">修改管理 PIN（至少 4 碼）</label>
+            <input class="input" id="newPinInput" type="password" inputmode="numeric" placeholder="輸入新 PIN" maxlength="12" />
+            <div style="height:12px"></div>
+            <button type="button" class="btn btn-gold btn-block" id="changePinBtn">修改 PIN</button>
+            <div style="height:18px"></div>
+            <button type="button" class="btn btn-outline btn-block" id="adminLockBtn">鎖定管理</button>
+            <div style="height:18px"></div>
+            <button type="button" class="btn btn-danger btn-block" id="resetAllBtn">清除全部資料</button>
+            <p class="muted" style="margin:10px 0 0">會刪除帳號、金庫、叫號與茶品，回到預設狀態，無法復原。</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">📜 茶品清單</h2></div>
+          <div id="adminTeaList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Account modal -->
+  <div class="modal-overlay" id="accountModal">
+    <div class="modal-card">
+      <h2 class="card-title" style="justify-content:center">新增帳號</h2>
+      <p class="muted">每個帳號有自己的金庫與交易紀錄，互不干擾。</p>
+      <label class="label" for="accountNameInput" style="text-align:left">帳號名稱</label>
+      <input class="input" id="accountNameInput" type="text" placeholder="例如：阿明、店內帳" maxlength="30" />
+      <div style="height:10px"></div>
+      <label class="label" for="accountEmojiInput" style="text-align:left">圖示（可留空）</label>
+      <input class="input" id="accountEmojiInput" type="text" placeholder="例如：🍵" maxlength="4" />
+      <div style="height:16px"></div>
+      <div class="gap-row">
+        <button type="button" class="btn btn-tea" id="confirmAddAccountBtn" style="flex:1">建立並設為主帳號</button>
+        <button type="button" class="btn btn-outline" id="cancelAddAccountBtn">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm sheet -->
+  <div class="confirm-sheet" id="confirmSheet">
+    <div id="confirmText" style="font-weight:800;margin-bottom:14px">確定嗎？</div>
+    <div class="gap-row">
+      <button type="button" class="btn btn-danger" id="confirmYesBtn" style="flex:1">確定</button>
+      <button type="button" class="btn btn-outline" id="confirmNoBtn" style="flex:1">取消</button>
+    </div>
+  </div>
+
+  <div class="toast-box" id="toastBox"></div>
+
+  <script>
+  (function () {
+    'use strict';
+    var STORAGE_KEY = 'haocha-tea-system-v1';
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+    }
+    function defaultState() {
+      return {
+        version: 1,
+        pin: '1234',
+        primaryAccountId: null,
+        accounts: [],
+        teas: [
+          { id: uid(), name: '高山烏龍', category: '烏龍茶', price: 120 },
+          { id: uid(), name: '紅玉紅茶', category: '紅茶', price: 100 },
+          { id: uid(), name: '東方美人', category: '烏龍茶', price: 150 },
+          { id: uid(), name: '文山包種', category: '包種茶', price: 90 },
+          { id: uid(), name: '鐵觀音', category: '烏龍茶', price: 110 },
+          { id: uid(), name: '冷泡茶', category: '冷泡', price: 60 }
+        ],
+        queue: [],
+        nextNumber: 1,
+        currentQueueId: null
+      };
+    }
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        var s = JSON.parse(raw);
+        if (!s || s.version !== 1) return defaultState();
+        s.accounts = Array.isArray(s.accounts) ? s.accounts : [];
+        s.teas = Array.isArray(s.teas) ? s.teas : [];
+        s.queue = Array.isArray(s.queue) ? s.queue : [];
+        s.pin = typeof s.pin === 'string' && s.pin ? s.pin : '1234';
+        s.nextNumber = Number(s.nextNumber) > 0 ? Number(s.nextNumber) : 1;
+        return s;
+      } catch (e) {
+        return defaultState();
+      }
+    }
+    var state = loadState();
+    var cart = {}; // teaId -> qty
+    var adminUnlocked = false;
+    var confirmCallback = null;
+    var toastTimer = null;
+
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function $(id) { return document.getElementById(id); }
+    function esc(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function money(n) {
+      return 'NT$ ' + Number(n || 0).toLocaleString('zh-TW');
+    }
+    function toast(msg) {
+      var box = $('toastBox');
+      box.textContent = msg;
+      box.classList.add('open');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { box.classList.remove('open'); }, 2600);
+    }
+    function askConfirm(text, cb) {
+      $('confirmText').textContent = text;
+      confirmCallback = cb;
+      $('confirmSheet').classList.add('open');
+    }
+    function primaryAccount() {
+      for (var i = 0; i < state.accounts.length; i++) {
+        if (state.accounts[i].id === state.primaryAccountId) return state.accounts[i];
+      }
+      return null;
+    }
+    function accountBalance(acc) {
+      var total = 0;
+      (acc.ledger || []).forEach(function (e) { total += e.type === 'in' ? e.amount : -e.amount; });
+      return total;
+    }
+    function fmtTime(ts) {
+      var d = new Date(ts);
+      return d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    /* ---------- Tabs ---------- */
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+      });
+      document.querySelectorAll('.page-panel').forEach(function (panel) {
+        panel.classList.toggle('active', panel.id === tabId);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.querySelectorAll('.tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+    });
+
+    /* ---------- Primary account header/banner ---------- */
+    function renderPrimary() {
+      var acc = primaryAccount();
+      $('headerPrimaryAvatar').textContent = acc ? (acc.emoji || '👤') : '👤';
+      $('headerPrimaryLabel').textContent = '我的主帳號：' + (acc ? acc.name : '未設定');
+      $('primaryBannerText').textContent = acc
+        ? acc.name + '・金庫餘額 ' + money(accountBalance(acc))
+        : '尚未設定主帳號';
+      $('noAccountNotice').style.display = acc ? 'none' : 'flex';
+      $('checkoutHint').textContent = acc
+        ? '結帳金額會記入「' + acc.name + '」金庫收入。'
+        : '尚未設定主帳號：仍可結帳取號，但不會記入金庫。';
+    }
+    $('headerPrimaryAccountBtn').addEventListener('click', function () { switchTab('view-vault'); });
+    $('bannerSwitchBtn').addEventListener('click', function () { switchTab('view-vault'); });
+    $('noticeGoVaultBtn').addEventListener('click', function () {
+      switchTab('view-vault');
+      openAccountModal();
+    });
+
+    /* ---------- Menu & cart ---------- */
+    function renderMenu() {
+      var grid = $('menuGrid');
+      if (!state.teas.length) {
+        grid.innerHTML = '<p class="muted">目前沒有茶品，請到莊主管理新增。</p>';
+        return;
+      }
+      grid.innerHTML = state.teas.map(function (tea) {
+        return '<div class="tea-card">' +
+          '<div><span class="tea-tag">' + esc(tea.category || '茶品') + '</span>' +
+          '<h3 class="tea-name">' + esc(tea.name) + '</h3>' +
+          '<div class="tea-price">' + money(tea.price) + '</div></div>' +
+          '<button type="button" class="btn btn-tea btn-block" data-add-tea="' + esc(tea.id) + '">加入購物車</button>' +
+          '</div>';
+      }).join('');
+      grid.querySelectorAll('[data-add-tea]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-add-tea');
+          cart[id] = (cart[id] || 0) + 1;
+          renderCart();
+          var tea = state.teas.find(function (t) { return t.id === id; });
+          toast('已加入「' + (tea ? tea.name : '茶品') + '」');
+        });
+      });
+    }
+    function cartItems() {
+      return Object.keys(cart).map(function (id) {
+        var tea = state.teas.find(function (t) { return t.id === id; });
+        return tea ? { tea: tea, qty: cart[id] } : null;
+      }).filter(Boolean);
+    }
+    function cartTotal() {
+      return cartItems().reduce(function (sum, it) { return sum + it.tea.price * it.qty; }, 0);
+    }
+    function renderCart() {
+      var items = cartItems();
+      var list = $('cartList');
+      if (!items.length) {
+        list.innerHTML = '<p class="muted" style="margin:6px 0">購物車是空的，從左邊選茶品加入。</p>';
+      } else {
+        list.innerHTML = items.map(function (it) {
+          return '<div class="cart-row">' +
+            '<div><div style="font-weight:900">' + esc(it.tea.name) + '</div>' +
+            '<div class="muted">' + money(it.tea.price) + ' × ' + it.qty + ' ＝ ' + money(it.tea.price * it.qty) + '</div></div>' +
+            '<div class="qty-box">' +
+            '<button type="button" class="qty-btn" data-cart-dec="' + esc(it.tea.id) + '" aria-label="減少">−</button>' +
+            '<b>' + it.qty + '</b>' +
+            '<button type="button" class="qty-btn" data-cart-inc="' + esc(it.tea.id) + '" aria-label="增加">＋</button>' +
+            '</div></div>';
+        }).join('');
+        list.querySelectorAll('[data-cart-inc]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-cart-inc');
+            cart[id] = (cart[id] || 0) + 1;
+            renderCart();
+          });
+        });
+        list.querySelectorAll('[data-cart-dec]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-cart-dec');
+            cart[id] = (cart[id] || 0) - 1;
+            if (cart[id] <= 0) delete cart[id];
+            renderCart();
+          });
+        });
+      }
+      $('cartTotal').textContent = money(cartTotal());
+    }
+    $('clearCartBtn').addEventListener('click', function () {
+      if (!cartItems().length) { toast('購物車已經是空的'); return; }
+      cart = {};
+      renderCart();
+      toast('購物車已清空');
+    });
+
+    /* ---------- Queue ---------- */
+    function addQueueTicket(name, detail) {
+      var ticket = {
+        id: uid(),
+        number: state.nextNumber++,
+        name: name || '',
+        detail: detail || '',
+        status: 'waiting',
+        createdAt: Date.now()
+      };
+      state.queue.push(ticket);
+      return ticket;
+    }
+    function currentTicket() {
+      return state.queue.find(function (q) { return q.id === state.currentQueueId; }) || null;
+    }
+    function renderQueue() {
+      var cur = currentTicket();
+      $('boardNum').textContent = cur ? String(cur.number).padStart(3, '0') : '—';
+      $('boardSub').textContent = cur
+        ? ('請 ' + (cur.name || '顧客') + ' 前來取茶' + (cur.detail ? '・' + cur.detail : ''))
+        : '尚無叫號，點「叫下一號」開始';
+      var list = $('queueList');
+      if (!state.queue.length) {
+        list.innerHTML = '<p class="muted">目前沒有號碼。自助取號或點單結帳後會出現在這裡。</p>';
+        return;
+      }
+      var badge = { waiting: ['badge-wait', '等待中'], calling: ['badge-call', '叫號中'], done: ['badge-done', '已完成'] };
+      list.innerHTML = state.queue.map(function (q) {
+        var b = badge[q.status] || badge.waiting;
+        return '<div class="queue-card' + (q.status === 'calling' ? ' calling' : '') + '">' +
+          '<div><b style="font-size:1.3rem">' + String(q.number).padStart(3, '0') + '</b> ' +
+          '<span class="badge ' + b[0] + '">' + b[1] + '</span>' +
+          '<div class="muted">' + esc(q.name || '顧客') + (q.detail ? '・' + esc(q.detail) : '') + '・' + fmtTime(q.createdAt) + '</div></div>' +
+          '<div class="gap-row">' +
+          (q.status === 'waiting' ? '<button type="button" class="btn btn-gold" data-queue-call="' + esc(q.id) + '">叫號</button>' : '') +
+          (q.status !== 'done' ? '<button type="button" class="btn btn-soft-tea" data-queue-done="' + esc(q.id) + '">完成</button>' : '') +
+          '<button type="button" class="btn btn-soft-danger" data-queue-remove="' + esc(q.id) + '">移除</button>' +
+          '</div></div>';
+      }).join('');
+      list.querySelectorAll('[data-queue-call]').forEach(function (btn) {
+        btn.addEventListener('click', function () { callTicket(btn.getAttribute('data-queue-call')); });
+      });
+      list.querySelectorAll('[data-queue-done]').forEach(function (btn) {
+        btn.addEventListener('click', function () { finishTicket(btn.getAttribute('data-queue-done')); });
+      });
+      list.querySelectorAll('[data-queue-remove]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-queue-remove');
+          state.queue = state.queue.filter(function (q) { return q.id !== id; });
+          if (state.currentQueueId === id) state.currentQueueId = null;
+          save(); renderQueue();
+          toast('已移除該號碼');
+        });
+      });
+    }
+    function callTicket(id) {
+      state.queue.forEach(function (q) {
+        if (q.status === 'calling') q.status = 'waiting';
+      });
+      var t = state.queue.find(function (q) { return q.id === id; });
+      if (!t) return;
+      t.status = 'calling';
+      state.currentQueueId = t.id;
+      save(); renderQueue();
+      toast('現在叫號 ' + String(t.number).padStart(3, '0'));
+    }
+    function finishTicket(id) {
+      var t = state.queue.find(function (q) { return q.id === id; });
+      if (!t) return;
+      t.status = 'done';
+      if (state.currentQueueId === id) state.currentQueueId = null;
+      save(); renderQueue();
+      toast('號碼 ' + String(t.number).padStart(3, '0') + ' 已完成');
+    }
+    $('callNextBtn').addEventListener('click', function () {
+      var next = state.queue.find(function (q) { return q.status === 'waiting'; });
+      if (!next) { toast('沒有等待中的號碼'); return; }
+      callTicket(next.id);
+    });
+    $('completeCurrentBtn').addEventListener('click', function () {
+      var cur = currentTicket();
+      if (!cur) { toast('目前沒有叫號中的號碼'); return; }
+      finishTicket(cur.id);
+    });
+    $('takeTicketBtn').addEventListener('click', function () {
+      var name = $('ticketNameInput').value.trim();
+      var t = addQueueTicket(name, '自助取號');
+      $('ticketNameInput').value = '';
+      save(); renderQueue();
+      toast('取號成功，你的號碼是 ' + String(t.number).padStart(3, '0'));
+    });
+    $('clearDoneBtn').addEventListener('click', function () {
+      var before = state.queue.length;
+      state.queue = state.queue.filter(function (q) { return q.status !== 'done'; });
+      save(); renderQueue();
+      toast(before === state.queue.length ? '沒有已完成的號碼' : '已清除已完成號碼');
+    });
+
+    /* ---------- Checkout ---------- */
+    $('checkoutBtn').addEventListener('click', function () {
+      var items = cartItems();
+      if (!items.length) { toast('購物車是空的，先選茶品'); return; }
+      var total = cartTotal();
+      var detail = items.map(function (it) { return it.tea.name + '×' + it.qty; }).join('、');
+      var name = $('customerNameInput').value.trim();
+      var ticket = addQueueTicket(name, detail + '・' + money(total));
+      var acc = primaryAccount();
+      if (acc && total > 0) {
+        acc.ledger = acc.ledger || [];
+        acc.ledger.unshift({
+          id: uid(), type: 'in', amount: total,
+          note: '點單收入（號碼 ' + String(ticket.number).padStart(3, '0') + '：' + detail + '）',
+          createdAt: Date.now()
+        });
+      }
+      cart = {};
+      $('customerNameInput').value = '';
+      save();
+      renderCart(); renderQueue(); renderPrimary(); renderVault();
+      toast('結帳完成！號碼 ' + String(ticket.number).padStart(3, '0') + '，共 ' + money(total));
+      switchTab('view-queue');
+    });
+
+    /* ---------- Vault & accounts ---------- */
+    function renderVault() {
+      var acc = primaryAccount();
+      $('vaultAccountLabel').textContent = acc ? ('主帳號金庫・' + acc.name) : '主帳號金庫（未設定）';
+      var ledger = acc ? (acc.ledger || []) : [];
+      var totalIn = ledger.filter(function (e) { return e.type === 'in'; })
+        .reduce(function (s, e) { return s + e.amount; }, 0);
+      var totalOut = ledger.filter(function (e) { return e.type === 'out'; })
+        .reduce(function (s, e) { return s + e.amount; }, 0);
+      $('vaultBalance').textContent = money(acc ? accountBalance(acc) : 0);
+      $('vaultInPill').textContent = '總收入 ' + money(totalIn);
+      $('vaultOutPill').textContent = '總支出 ' + money(totalOut);
+      $('vaultCountPill').textContent = '交易 ' + ledger.length + ' 筆';
+
+      var grid = $('accountGrid');
+      if (!state.accounts.length) {
+        grid.innerHTML = '<p class="muted">還沒有帳號，點右上角「＋新增帳號」建立第一個。</p>';
+      } else {
+        grid.innerHTML = state.accounts.map(function (a) {
+          var isPrimary = a.id === state.primaryAccountId;
+          return '<div class="account-card' + (isPrimary ? ' is-primary' : '') + '" data-account="' + esc(a.id) + '" role="button" tabindex="0">' +
+            '<div class="avatar-box">' + esc(a.emoji || '👤') + '</div>' +
+            '<div style="font-weight:900;font-size:1.1rem">' + esc(a.name) + '</div>' +
+            '<div class="muted">' + (isPrimary ? '⭐ 目前主帳號' : '點選設為主帳號') + '</div>' +
+            '<div style="font-weight:900;color:var(--tea-dark);margin-top:6px">' + money(accountBalance(a)) + '</div>' +
+            '</div>';
+        }).join('');
+        grid.querySelectorAll('[data-account]').forEach(function (card) {
+          function choose() {
+            state.primaryAccountId = card.getAttribute('data-account');
+            save(); renderPrimary(); renderVault();
+            var a = primaryAccount();
+            toast('主帳號已切換為「' + (a ? a.name : '') + '」');
+          }
+          card.addEventListener('click', choose);
+          card.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(); }
+          });
+        });
+      }
+
+      var list = $('ledgerList');
+      if (!acc) {
+        list.innerHTML = '<p class="muted">先新增並選擇主帳號，這裡會顯示該帳號的交易紀錄。</p>';
+      } else if (!ledger.length) {
+        list.innerHTML = '<p class="muted">「' + esc(acc.name) + '」還沒有交易紀錄。</p>';
+      } else {
+        list.innerHTML = ledger.map(function (e) {
+          return '<div class="ledger-card">' +
+            '<div><div style="font-weight:800">' + esc(e.note || (e.type === 'in' ? '收入' : '支出')) + '</div>' +
+            '<div class="muted">' + fmtTime(e.createdAt) + '</div></div>' +
+            '<div class="' + (e.type === 'in' ? 'amt-in' : 'amt-out') + '">' +
+            (e.type === 'in' ? '+' : '−') + money(e.amount) + '</div></div>';
+        }).join('');
+      }
+    }
+    function openAccountModal() {
+      $('accountModal').classList.add('open');
+      setTimeout(function () { $('accountNameInput').focus(); }, 50);
+    }
+    function closeAccountModal() {
+      $('accountModal').classList.remove('open');
+      $('accountNameInput').value = '';
+      $('accountEmojiInput').value = '';
+    }
+    $('addAccountBtn').addEventListener('click', openAccountModal);
+    $('bannerAddBtn').addEventListener('click', openAccountModal);
+    $('cancelAddAccountBtn').addEventListener('click', closeAccountModal);
+    $('accountModal').addEventListener('click', function (ev) {
+      if (ev.target === $('accountModal')) closeAccountModal();
+    });
+    $('confirmAddAccountBtn').addEventListener('click', function () {
+      var name = $('accountNameInput').value.trim();
+      if (!name) { toast('請輸入帳號名稱'); $('accountNameInput').focus(); return; }
+      var acc = {
+        id: uid(), name: name,
+        emoji: $('accountEmojiInput').value.trim() || '🍵',
+        ledger: [], createdAt: Date.now()
+      };
+      state.accounts.push(acc);
+      state.primaryAccountId = acc.id;
+      save(); closeAccountModal();
+      renderPrimary(); renderVault();
+      switchTab('view-vault');
+      toast('帳號「' + name + '」已建立並設為主帳號');
+    });
+    document.querySelectorAll('[data-quick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cur = Number($('ledgerAmountInput').value) || 0;
+        $('ledgerAmountInput').value = cur + Number(btn.getAttribute('data-quick'));
+      });
+    });
+    function addLedger(type) {
+      var acc = primaryAccount();
+      if (!acc) { toast('請先新增並選擇主帳號'); openAccountModal(); return; }
+      var amount = Math.round(Number($('ledgerAmountInput').value));
+      if (!amount || amount <= 0) { toast('請輸入正確金額'); $('ledgerAmountInput').focus(); return; }
+      var note = $('ledgerNoteInput').value.trim() || (type === 'in' ? '存入' : '支出');
+      acc.ledger = acc.ledger || [];
+      acc.ledger.unshift({ id: uid(), type: type, amount: amount, note: note, createdAt: Date.now() });
+      $('ledgerAmountInput').value = '';
+      $('ledgerNoteInput').value = '';
+      save(); renderPrimary(); renderVault();
+      toast((type === 'in' ? '已存入 ' : '已支出 ') + money(amount) + '（' + acc.name + '）');
+    }
+    $('depositBtn').addEventListener('click', function () { addLedger('in'); });
+    $('withdrawBtn').addEventListener('click', function () { addLedger('out'); });
+
+    /* ---------- Admin ---------- */
+    function renderAdmin() {
+      $('adminLockBox').style.display = adminUnlocked ? 'none' : 'block';
+      $('adminContent').style.display = adminUnlocked ? 'block' : 'none';
+      if (!adminUnlocked) return;
+      var list = $('adminTeaList');
+      if (!state.teas.length) {
+        list.innerHTML = '<p class="muted">目前沒有茶品，用上方表單新增。</p>';
+        return;
+      }
+      list.innerHTML = state.teas.map(function (tea) {
+        return '<div class="ledger-card">' +
+          '<div><span class="tea-tag">' + esc(tea.category || '茶品') + '</span>' +
+          '<div style="font-weight:900">' + esc(tea.name) + '</div>' +
+          '<div class="muted">' + money(tea.price) + '</div></div>' +
+          '<div class="gap-row">' +
+          '<button type="button" class="btn btn-soft-tea" data-tea-edit="' + esc(tea.id) + '">編輯</button>' +
+          '<button type="button" class="btn btn-soft-danger" data-tea-delete="' + esc(tea.id) + '">刪除</button>' +
+          '</div></div>';
+      }).join('');
+      list.querySelectorAll('[data-tea-edit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tea = state.teas.find(function (t) { return t.id === btn.getAttribute('data-tea-edit'); });
+          if (!tea) return;
+          $('teaEditId').value = tea.id;
+          $('teaNameInput').value = tea.name;
+          $('teaCategoryInput').value = tea.category || '';
+          $('teaPriceInput').value = tea.price;
+          $('saveTeaBtn').textContent = '儲存修改';
+          toast('正在編輯「' + tea.name + '」');
+          $('teaNameInput').focus();
+        });
+      });
+      list.querySelectorAll('[data-tea-delete]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-tea-delete');
+          var tea = state.teas.find(function (t) { return t.id === id; });
+          askConfirm('確定刪除茶品「' + (tea ? tea.name : '') + '」嗎？', function () {
+            state.teas = state.teas.filter(function (t) { return t.id !== id; });
+            delete cart[id];
+            save(); renderMenu(); renderCart(); renderAdmin();
+            toast('茶品已刪除');
+          });
+        });
+      });
+    }
+    function clearTeaForm() {
+      $('teaEditId').value = '';
+      $('teaNameInput').value = '';
+      $('teaCategoryInput').value = '';
+      $('teaPriceInput').value = '';
+      $('saveTeaBtn').textContent = '儲存茶品';
+    }
+    $('adminUnlockBtn').addEventListener('click', function () {
+      if ($('adminPinInput').value === state.pin) {
+        adminUnlocked = true;
+        $('adminPinInput').value = '';
+        renderAdmin();
+        toast('已進入莊主管理');
+      } else {
+        toast('PIN 不正確，請再試一次');
+        $('adminPinInput').select();
+      }
+    });
+    $('adminPinInput').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') $('adminUnlockBtn').click();
+    });
+    $('adminLockBtn').addEventListener('click', function () {
+      adminUnlocked = false;
+      renderAdmin();
+      toast('管理已鎖定');
+    });
+    $('saveTeaBtn').addEventListener('click', function () {
+      var name = $('teaNameInput').value.trim();
+      var category = $('teaCategoryInput').value.trim() || '茶品';
+      var price = Math.round(Number($('teaPriceInput').value));
+      if (!name) { toast('請輸入茶品名稱'); $('teaNameInput').focus(); return; }
+      if (isNaN(price) || price < 0) { toast('請輸入正確價格'); $('teaPriceInput').focus(); return; }
+      var editId = $('teaEditId').value;
+      if (editId) {
+        var tea = state.teas.find(function (t) { return t.id === editId; });
+        if (tea) { tea.name = name; tea.category = category; tea.price = price; }
+        toast('茶品「' + name + '」已更新');
+      } else {
+        state.teas.push({ id: uid(), name: name, category: category, price: price });
+        toast('茶品「' + name + '」已新增');
+      }
+      clearTeaForm();
+      save(); renderMenu(); renderCart(); renderAdmin();
+    });
+    $('cancelTeaEditBtn').addEventListener('click', function () {
+      clearTeaForm();
+      toast('已取消編輯');
+    });
+    $('changePinBtn').addEventListener('click', function () {
+      var pin = $('newPinInput').value.trim();
+      if (pin.length < 4) { toast('新 PIN 至少要 4 碼'); $('newPinInput').focus(); return; }
+      state.pin = pin;
+      $('newPinInput').value = '';
+      save();
+      toast('管理 PIN 已修改');
+    });
+    $('resetAllBtn').addEventListener('click', function () {
+      askConfirm('確定清除全部資料嗎？帳號、金庫、叫號與茶品都會回到預設，無法復原。', function () {
+        state = defaultState();
+        cart = {};
+        adminUnlocked = false;
+        save();
+        clearTeaForm();
+        renderAll();
+        switchTab('view-order');
+        toast('全部資料已清除，回到預設狀態');
+      });
+    });
+
+    /* ---------- Confirm sheet ---------- */
+    $('confirmYesBtn').addEventListener('click', function () {
+      $('confirmSheet').classList.remove('open');
+      var cb = confirmCallback;
+      confirmCallback = null;
+      if (cb) cb();
+    });
+    $('confirmNoBtn').addEventListener('click', function () {
+      $('confirmSheet').classList.remove('open');
+      confirmCallback = null;
+      toast('已取消');
+    });
+
+    /* ---------- Init ---------- */
+    function renderAll() {
+      renderPrimary();
+      renderMenu();
+      renderCart();
+      renderQueue();
+      renderVault();
+      renderAdmin();
+    }
+    save();
+    renderAll();
+  })();
+  </script>
+</body>
+</html>
