@@ -833,6 +833,17 @@
   </style>
 </head>
 <body>
+  <!-- Site lock: admin PIN required for all pages -->
+  <div id="siteLock" style="position:fixed;inset:0;z-index:20000;background:linear-gradient(160deg,#14331b 0%,#255430 60%,#377044 100%);display:flex;align-items:center;justify-content:center;padding:20px">
+    <div style="background:#ffffff;border-radius:24px;padding:32px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 42px rgba(0,0,0,0.35)">
+      <div style="font-size:2.6rem;line-height:1">🍵</div>
+      <h1 style="margin:12px 0 6px;font-size:1.5rem;font-weight:900;color:#14331b">好茶茶莊主系統</h1>
+      <p style="margin:0 0 18px;color:#5c6b5e;font-weight:700">請輸入管理員密碼</p>
+      <input id="sitePinInput" type="password" inputmode="numeric" placeholder="管理員密碼" maxlength="12" autocomplete="current-password" style="width:100%;min-height:56px;padding:12px 14px;border-radius:14px;border:1.5px solid #ddd3c0;background:#fbf8f2;font-size:1.1rem;font-weight:700;text-align:center;outline:none;box-sizing:border-box" />
+      <p id="sitePinError" style="display:none;margin:10px 0 0;color:#b53434;font-weight:800">密碼不正確，請再試一次</p>
+      <button type="button" id="siteUnlockBtn" style="width:100%;min-height:56px;margin-top:16px;border:none;border-radius:14px;background:linear-gradient(135deg,#255430,#14331b);color:#ffffff;font-size:1.05rem;font-weight:900;cursor:pointer">進入系統</button>
+    </div>
+  </div>
   <!-- Top Header & Four Navigation Tabs -->
   <header class="app-header">
     <div class="header-inner">
@@ -1129,6 +1140,30 @@
     var state = loadState();
     var cart = {}; // teaId -> qty
     var adminUnlocked = false;
+    var siteUnlocked = false;
+    try { siteUnlocked = sessionStorage.getItem('haocha-site-unlocked') === '1'; } catch (e) {}
+    function applySiteLock() {
+      var lock = document.getElementById('siteLock');
+      if (lock) lock.style.display = siteUnlocked ? 'none' : 'flex';
+      if (!siteUnlocked) {
+        var inp = document.getElementById('sitePinInput');
+        if (inp) setTimeout(function () { inp.focus(); }, 50);
+      }
+    }
+    function trySiteUnlock() {
+      var inp = document.getElementById('sitePinInput');
+      if (inp && inp.value === state.pin) {
+        siteUnlocked = true;
+        try { sessionStorage.setItem('haocha-site-unlocked', '1'); } catch (e) {}
+        inp.value = '';
+        document.getElementById('sitePinError').style.display = 'none';
+        applySiteLock();
+        toast('歡迎使用好茶茶莊主系統');
+      } else {
+        document.getElementById('sitePinError').style.display = 'block';
+        if (inp) inp.select();
+      }
+    }
     var confirmCallback = null;
     var toastTimer = null;
 
@@ -1620,10 +1655,13 @@
         state = defaultState();
         cart = {};
         adminUnlocked = false;
+        siteUnlocked = false;
+        try { sessionStorage.removeItem('haocha-site-unlocked'); } catch (e) {}
         save();
         clearTeaForm();
         renderAll();
         switchTab('view-order');
+        applySiteLock();
         toast('全部資料已清除，回到預設狀態');
       });
     });
@@ -1650,8 +1688,13 @@
       renderVault();
       renderAdmin();
     }
+    $('siteUnlockBtn').addEventListener('click', trySiteUnlock);
+    $('sitePinInput').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') trySiteUnlock();
+    });
     save();
     renderAll();
+    applySiteLock();
   })();
   </script>
 </body>
