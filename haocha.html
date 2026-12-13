@@ -866,7 +866,20 @@
     </div>
   </div>
 
-
+  <div id="ledgerPinModal" style="position:fixed;inset:0;z-index:20000;background:rgba(20,51,27,0.72);display:none;align-items:center;justify-content:center;padding:20px">
+    <div style="background:#ffffff;border-radius:24px;padding:32px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 42px rgba(0,0,0,0.35)">
+      <div style="font-size:2.6rem;line-height:1">🔐</div>
+      <h1 id="ledgerPinTitle" style="margin:12px 0 6px;font-size:1.5rem;font-weight:900;color:#14331b">需要管理密碼</h1>
+      <p id="ledgerPinText" style="margin:0 0 18px;color:#5c6b5e;font-weight:700">請輸入管理密碼後再確認。</p>
+      <input id="ledgerPinInput" type="password" inputmode="numeric" placeholder="管理密碼" maxlength="12" autocomplete="current-password" style="width:100%;min-height:56px;padding:12px 14px;border-radius:14px;border:1.5px solid #ddd3c0;background:#fbf8f2;font-size:1.1rem;font-weight:700;text-align:center;outline:none;box-sizing:border-box" />
+      <p id="ledgerPinError" style="display:none;margin:10px 0 0;color:#b53434;font-weight:800">密碼不正確，請再試一次</p>
+      <div style="display:flex;gap:12px;margin-top:16px">
+        <button type="button" id="ledgerPinCancelBtn" style="flex:1;min-height:56px;border:1.5px solid #ddd3c0;border-radius:14px;background:#ffffff;color:#14331b;font-size:1.05rem;font-weight:900;cursor:pointer">取消</button>
+        <button type="button" id="ledgerPinConfirmBtn" style="flex:1;min-height:56px;border:none;border-radius:14px;background:linear-gradient(135deg,#255430,#14331b);color:#ffffff;font-size:1.05rem;font-weight:900;cursor:pointer">確認</button>
+      </div>
+    </div>
+  </div>
+  <!-- Top Header & Four Navigation Tabs -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-group">
@@ -881,7 +894,7 @@
         </div>
         <div>
           <h1 class="brand-title">好茶茶莊主系統</h1>
-          <p class="brand-sub">一般使用者介面・茶品點單・叫號取號</p>
+          <p class="brand-sub">一般使用者介面・茶品點單・叫號取號・茶莊金庫</p>
         </div>
       </div>
 
@@ -897,6 +910,9 @@
         <button type="button" class="tab-btn" data-tab="view-queue">
           <span>📺 叫號螢幕</span>
         </button>
+        <button type="button" class="tab-btn" data-tab="view-vault">
+          <span>💰 茶莊金庫</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -910,6 +926,8 @@
       </div>
       <div class="gap-row" style="flex-wrap:wrap;justify-content:flex-end">
         <span class="sync-status" id="syncStatus">尚未登入同步主帳號</span>
+        <button type="button" class="btn btn-soft-tea" id="bannerSwitchBtn">金庫帳號</button>
+        <button type="button" class="btn btn-gold" id="bannerAddBtn">＋ 新增金庫帳號</button>
         <button type="button" class="btn btn-outline" id="syncLogoutBtn">登出同步</button>
       </div>
     </div>
@@ -917,8 +935,9 @@
     <div class="account-notice-box" id="noAccountNotice">
       <div>
         <div style="font-weight:900;font-size:1.05rem">尚未設定金庫帳號</div>
-        <div class="muted">請管理員先在管理員介面設定金庫帳號，點單收入才會自動記入金庫。</div>
+        <div class="muted">先到茶莊金庫新增一個帳號，點單收入就會自動記入該帳號，並同步到其他裝置。</div>
       </div>
+      <button type="button" class="btn btn-tea" id="noticeGoVaultBtn">前往金庫新增</button>
     </div>
 
     <!-- Tab 1: POS Ordering -->
@@ -974,8 +993,75 @@
       </div>
     </section>
 
+    <!-- Tab 3: Vault -->
+    <section class="page-panel" id="view-vault">
+      <div class="vault-banner">
+        <div>
+          <div style="font-weight:800;opacity:.92" id="vaultAccountLabel">同步金庫</div>
+          <div class="vault-balance" id="vaultBalance">NT$ 0</div>
+          <div class="vault-pills">
+            <span class="vault-pill" id="vaultInPill">總收入 NT$ 0</span>
+            <span class="vault-pill" id="vaultOutPill">總支出 NT$ 0</span>
+            <span class="vault-pill" id="vaultCountPill">交易 0 筆</span>
+          </div>
+        </div>
+        <button type="button" class="plus-btn" id="addAccountBtn" aria-label="新增帳號">＋<span style="font-size:1rem">新增帳號</span></button>
+      </div>
 
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-head">
+          <h2 class="card-title">👥 帳號清單</h2>
+          <span class="muted">點卡片設為目前金庫帳號</span>
+        </div>
+        <div class="account-grid" id="accountGrid"></div>
+      </div>
+
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">💵 存入 / 支出</h2></div>
+          <label class="label" for="ledgerAmountInput">金額（NT$）</label>
+          <input class="input" id="ledgerAmountInput" type="number" inputmode="numeric" min="1" step="1" placeholder="例如：500" />
+          <div class="quick-grid">
+            <button type="button" class="quick-btn quick-in" data-quick="100">+100</button>
+            <button type="button" class="quick-btn quick-in" data-quick="500">+500</button>
+            <button type="button" class="quick-btn quick-in" data-quick="1000">+1000</button>
+          </div>
+          <label class="label" for="ledgerNoteInput">備註（可留空）</label>
+          <input class="input" id="ledgerNoteInput" type="text" placeholder="例如：賣茶收入、進貨" maxlength="60" />
+          <div style="height:14px"></div>
+          <div class="gap-row">
+            <button type="button" class="btn btn-tea" id="depositBtn" style="flex:1">存入</button>
+            <button type="button" class="btn btn-danger" id="withdrawBtn" style="flex:1">支出</button>
+          </div>
+          <p class="muted" style="margin:10px 0 0">金額會記在目前金庫帳號底下並同步到其他裝置。存入與支出需要輸入管理密碼。</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🧾 交易紀錄</h2></div>
+          <div id="ledgerList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Admin -->
   </main>
+
+  <!-- Account modal -->
+  <div class="modal-overlay" id="accountModal">
+    <div class="modal-card">
+      <h2 class="card-title" style="justify-content:center">新增帳號</h2>
+      <p class="muted">每個帳號有自己的金庫與交易紀錄，互不干擾。</p>
+      <label class="label" for="accountNameInput" style="text-align:left">帳號名稱</label>
+      <input class="input" id="accountNameInput" type="text" placeholder="例如：阿明、店內帳" maxlength="30" />
+      <div style="height:10px"></div>
+      <label class="label" for="accountEmojiInput" style="text-align:left">圖示（可留空）</label>
+      <input class="input" id="accountEmojiInput" type="text" placeholder="例如：🍵" maxlength="4" />
+      <div style="height:16px"></div>
+      <div class="gap-row">
+        <button type="button" class="btn btn-tea" id="confirmAddAccountBtn" style="flex:1">建立並設為主帳號</button>
+        <button type="button" class="btn btn-outline" id="cancelAddAccountBtn">取消</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Confirm sheet -->
   <div class="confirm-sheet" id="confirmSheet">
@@ -1783,7 +1869,7 @@
 
     /* ---------- Tabs ---------- */
     function switchTab(tabId) {
-      var allowedTabs = IS_ADMIN_SITE ? ['view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue'];
+      var allowedTabs = IS_ADMIN_SITE ? ['view-queue', 'view-admin'] : ['view-order', 'view-queue', 'view-vault'];
       if (allowedTabs.indexOf(tabId) < 0) tabId = allowedTabs[0];
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
@@ -1803,12 +1889,12 @@
       $('headerPrimaryAvatar').textContent = acc ? (acc.emoji || '👤') : '👤';
       $('headerPrimaryLabel').textContent = sync.loggedIn ? ('同步主帳號：' + sync.accountName) : '同步主帳號：未登入';
       $('primaryBannerText').textContent = sync.loggedIn
-        ? sync.accountName + (IS_ADMIN_SITE ? (acc ? '・金庫「' + acc.name + '」餘額 ' + money(accountBalance(acc)) : '・尚未設定金庫帳號') : '・已連到同一份茶莊資料')
+        ? sync.accountName + (!IS_ADMIN_SITE ? (acc ? '・金庫「' + acc.name + '」餘額 ' + money(accountBalance(acc)) : '・尚未設定金庫帳號') : '・已連到同一份茶莊資料')
         : '尚未登入同步主帳號';
       if ($('noAccountNotice')) $('noAccountNotice').style.display = acc ? 'none' : 'flex';
       if ($('checkoutHint')) $('checkoutHint').textContent = acc
         ? '結帳金額會記入「' + acc.name + '」金庫收入，並同步到其他裝置。'
-        : '尚未設定金庫帳號：仍可結帳取號，請管理員在管理員介面設定金庫。';
+        : '尚未設定金庫帳號：仍可結帳取號，但不會記入金庫。';
     }
     on('headerPrimaryAccountBtn', 'click', function () { switchTab('view-vault'); });
     on('bannerSwitchBtn', 'click', function () { switchTab('view-vault'); });

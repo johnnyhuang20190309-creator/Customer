@@ -893,7 +893,7 @@
         </div>
         <div>
           <h1 class="brand-title">好茶茶莊管理員介面</h1>
-          <p class="brand-sub">管理員介面・叫號管理・茶莊金庫・莊主管理</p>
+          <p class="brand-sub">管理員介面・叫號管理・莊主管理</p>
         </div>
       </div>
 
@@ -905,9 +905,6 @@
       <nav class="tab-nav" aria-label="主系統分頁">
         <button type="button" class="tab-btn active" data-tab="view-queue">
           <span>📺 叫號螢幕</span>
-        </button>
-        <button type="button" class="tab-btn" data-tab="view-vault">
-          <span>💰 茶莊金庫</span>
         </button>
         <button type="button" class="tab-btn" data-tab="view-admin">
           <span>🔐 莊主管理</span>
@@ -925,8 +922,6 @@
       </div>
       <div class="gap-row" style="flex-wrap:wrap;justify-content:flex-end">
         <span class="sync-status" id="syncStatus">尚未登入同步主帳號</span>
-        <button type="button" class="btn btn-soft-tea" id="bannerSwitchBtn">金庫帳號</button>
-        <button type="button" class="btn btn-gold" id="bannerAddBtn">＋ 新增金庫帳號</button>
         <button type="button" class="btn btn-outline" id="syncLogoutBtn">登出同步</button>
       </div>
     </div>
@@ -936,7 +931,6 @@
         <div style="font-weight:900;font-size:1.05rem">尚未設定金庫帳號</div>
         <div class="muted">先到茶莊金庫新增一個帳號，點單收入就會自動記入該帳號，並同步到其他裝置。</div>
       </div>
-      <button type="button" class="btn btn-tea" id="noticeGoVaultBtn">前往金庫新增</button>
     </div>
 
     <!-- Queue management -->
@@ -969,56 +963,7 @@
       </div>
     </section>
 
-    <!-- Tab 3: Vault -->
-    <section class="page-panel" id="view-vault">
-      <div class="vault-banner">
-        <div>
-          <div style="font-weight:800;opacity:.92" id="vaultAccountLabel">同步金庫</div>
-          <div class="vault-balance" id="vaultBalance">NT$ 0</div>
-          <div class="vault-pills">
-            <span class="vault-pill" id="vaultInPill">總收入 NT$ 0</span>
-            <span class="vault-pill" id="vaultOutPill">總支出 NT$ 0</span>
-            <span class="vault-pill" id="vaultCountPill">交易 0 筆</span>
-          </div>
-        </div>
-        <button type="button" class="plus-btn" id="addAccountBtn" aria-label="新增帳號">＋<span style="font-size:1rem">新增帳號</span></button>
-      </div>
-
-      <div class="card" style="margin-bottom:20px">
-        <div class="card-head">
-          <h2 class="card-title">👥 帳號清單</h2>
-          <span class="muted">點卡片設為目前金庫帳號</span>
-        </div>
-        <div class="account-grid" id="accountGrid"></div>
-      </div>
-
-      <div class="grid-two">
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">💵 存入 / 支出</h2></div>
-          <label class="label" for="ledgerAmountInput">金額（NT$）</label>
-          <input class="input" id="ledgerAmountInput" type="number" inputmode="numeric" min="1" step="1" placeholder="例如：500" />
-          <div class="quick-grid">
-            <button type="button" class="quick-btn quick-in" data-quick="100">+100</button>
-            <button type="button" class="quick-btn quick-in" data-quick="500">+500</button>
-            <button type="button" class="quick-btn quick-in" data-quick="1000">+1000</button>
-          </div>
-          <label class="label" for="ledgerNoteInput">備註（可留空）</label>
-          <input class="input" id="ledgerNoteInput" type="text" placeholder="例如：賣茶收入、進貨" maxlength="60" />
-          <div style="height:14px"></div>
-          <div class="gap-row">
-            <button type="button" class="btn btn-tea" id="depositBtn" style="flex:1">存入</button>
-            <button type="button" class="btn btn-danger" id="withdrawBtn" style="flex:1">支出</button>
-          </div>
-          <p class="muted" style="margin:10px 0 0">金額會記在目前金庫帳號底下並同步到其他裝置。存入與支出需要輸入管理密碼。</p>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">🧾 交易紀錄</h2></div>
-          <div id="ledgerList"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 4: Admin -->
+    <!-- Admin -->
     <section class="page-panel" id="view-admin">
       <div class="lock-box" id="adminLockBox">
         <div class="lock-badge">
@@ -1896,7 +1841,7 @@
 
     /* ---------- Tabs ---------- */
     function switchTab(tabId) {
-      var allowedTabs = IS_ADMIN_SITE ? ['view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue'];
+      var allowedTabs = IS_ADMIN_SITE ? ['view-queue', 'view-admin'] : ['view-order', 'view-queue', 'view-vault'];
       if (allowedTabs.indexOf(tabId) < 0) tabId = allowedTabs[0];
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
@@ -1916,7 +1861,7 @@
       $('headerPrimaryAvatar').textContent = acc ? (acc.emoji || '👤') : '👤';
       $('headerPrimaryLabel').textContent = sync.loggedIn ? ('同步主帳號：' + sync.accountName) : '同步主帳號：未登入';
       $('primaryBannerText').textContent = sync.loggedIn
-        ? sync.accountName + (IS_ADMIN_SITE ? (acc ? '・金庫「' + acc.name + '」餘額 ' + money(accountBalance(acc)) : '・尚未設定金庫帳號') : '・已連到同一份茶莊資料')
+        ? sync.accountName + (!IS_ADMIN_SITE ? (acc ? '・金庫「' + acc.name + '」餘額 ' + money(accountBalance(acc)) : '・尚未設定金庫帳號') : '・已連到同一份茶莊資料')
         : '尚未登入同步主帳號';
       if ($('noAccountNotice')) $('noAccountNotice').style.display = acc ? 'none' : 'flex';
       if ($('checkoutHint')) $('checkoutHint').textContent = acc
