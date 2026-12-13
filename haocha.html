@@ -862,7 +862,7 @@
         <button type="button" class="btn btn-tea" id="syncLoginBtn">登入同步</button>
         <button type="button" class="btn btn-gold" id="syncCreateBtn">建立新主帳號</button>
       </div>
-      <div class="sync-note">主帳號密碼請記好，忘記後無法找回。茶莊金庫在這個網站只能查看，不能存入、支出或管理錢；管理金庫請到管理員網站。</div>
+      <div class="sync-note">主帳號密碼請記好，忘記後無法找回。茶莊金庫在這個網站只能查看，不能存入、支出或管理錢。</div>
     </div>
   </div>
 
@@ -934,7 +934,7 @@
     <div class="account-notice-box" id="noAccountNotice">
       <div>
         <div style="font-weight:900;font-size:1.05rem">尚未設定金庫帳號</div>
-        <div class="muted">請管理員在管理員網站新增金庫帳號；這個網站只能查看金庫。</div>
+        <div class="muted">金庫帳號尚未設定時，這個網站只能查看金庫。</div>
       </div>
     </div>
 
@@ -2007,7 +2007,7 @@
       var grid = $('menuGrid');
       if (!grid) return;
       if (!state.teas.length) {
-        grid.innerHTML = '<p class="muted">目前沒有茶品，請由管理員在管理員介面新增。</p>';
+        grid.innerHTML = '<p class="muted">目前沒有茶品，請稍後再來。</p>';
         return;
       }
       grid.innerHTML = state.teas.map(function (tea) {
@@ -2383,7 +2383,7 @@
         adminUnlocked = true;
         $('adminPinInput').value = '';
         renderAdmin();
-        toast('已進入莊主管理');
+        toast('已進入管理');
       } else {
         toast('管理密碼不正確，請再試一次');
         $('adminPinInput').select();
