@@ -1277,7 +1277,11 @@
       'wss://relay.nostr.band',
       'wss://relay.primal.net',
       'wss://purplepag.es',
-      'wss://relay.snort.social'
+      'wss://relay.snort.social',
+      'wss://relay.nostr.info',
+      'wss://nostr.mom',
+      'wss://relay.nostr.bg',
+      'wss://nostr.oxtr.dev'
     ];
     var SYNC_D_TAG = 'haocha-tea-system/state-v2';
     var SYNC_SESSION_KEY = 'haocha-sync-session-v2';
@@ -1573,7 +1577,7 @@
           }]));
         } catch (e) {}
         if (sync.loggedIn && sync.dirty) schedulePublish(300);
-        else if (sync.loggedIn) updateSyncStatus('● 已連接同步');
+        else if (sync.loggedIn) updateSyncStatus('● 已同步');
       };
       ws.onmessage = function (ev) {
         var msg;
@@ -1583,16 +1587,24 @@
           sync.initialEose++;
           checkInitialFetch();
         } else if (msg[0] === 'OK') {
-          var waiters = sync.publishWaiters[msg[1]] || [];
-          delete sync.publishWaiters[msg[1]];
-          waiters.forEach(function (resolve) { resolve(!!msg[2]); });
+          var waiter = sync.publishWaiters[msg[1]];
+          if (waiter) {
+            if (msg[2]) {
+              delete sync.publishWaiters[msg[1]];
+              waiter.resolve(true);
+            } else if (--waiter.remaining <= 0) {
+              delete sync.publishWaiters[msg[1]];
+              waiter.resolve(false);
+            }
+          }
         }
       };
       ws.onerror = function () { try { ws.close(); } catch (e) {} };
       ws.onclose = function () {
         if (sync.sockets[url] === ws) delete sync.sockets[url];
         if (sync.loggedIn && !sync.reconnectTimers[url]) {
-          updateSyncStatus('● 同步連線中斷，自動重連中');
+          if (!openSocketCount()) updateSyncStatus('● 同步連線中斷，自動重連中');
+          else if (!sync.dirty) updateSyncStatus('● 已同步');
           sync.reconnectTimers[url] = setTimeout(function () {
             delete sync.reconnectTimers[url];
             if (sync.loggedIn) connectRelay(url);
@@ -1691,7 +1703,7 @@
         var event = await buildSyncEvent();
         var sent = 0;
         var okPromise = new Promise(function (resolve) {
-          sync.publishWaiters[event.id] = [resolve];
+          sync.publishWaiters[event.id] = { resolve: resolve, remaining: openSocketCount() };
           setTimeout(function () {
             if (sync.publishWaiters[event.id]) {
               delete sync.publishWaiters[event.id];
@@ -1757,6 +1769,12 @@
         setSyncCredentials(derived);
         sync.loggedIn = false;
         var remoteEvent = await fetchInitialEvent(8000);
+        if (!remoteEvent && sync.initialEose < 2) {
+          disconnectRelays();
+          errorEl.textContent = '同步連線不穩定，請確認網路後再試一次。';
+          updateSyncStatus('同步連線不穩定');
+          return;
+        }
         if (mode === 'create' && remoteEvent) {
           disconnectRelays();
           errorEl.textContent = '這個主帳號已經存在，請改按「登入同步」。如果密碼不同，會找不到原來的資料。';
@@ -1874,6 +1892,12 @@
         updateSyncStatus('尚未登入同步主帳號');
       }
     }
+    setInterval(function () {
+      if (!sync.loggedIn) return;
+      connectAllRelays();
+      if (sync.dirty) schedulePublish(300);
+      else if (openSocketCount()) updateSyncStatus('● 已同步');
+    }, 15000);
     window.addEventListener('online', function () {
       if (sync.loggedIn) { connectAllRelays(); if (sync.dirty) schedulePublish(300); }
     });
