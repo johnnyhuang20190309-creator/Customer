@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>好茶茶莊管理員介面</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --surface: #ffffff;
+      --surface-alt: #fbf8f2;
+      --ink: #1d291f;
+      --muted: #5c6b5e;
+      --tea-dark: #14331b;
+      --tea: #255430;
+      --tea-mid: #377044;
+      --tea-soft: #e3f0e6;
+      --gold: #b8792e;
+      --gold-dark: #8c591d;
+      --gold-soft: #fcf3e3;
+      --danger: #b53434;
+      --danger-soft: #fdeaea;
+      --border: #ddd3c0;
+      --shadow: 0 8px 24px rgba(20, 51, 27, 0.08);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Top Header & Navigation */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: linear-gradient(135deg, var(--tea-dark) 0%, var(--tea) 100%);
+      color: #ffffff;
+      padding: 14px 18px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.38rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .primary-account-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary-account-pill:active {
+      transform: scale(0.97);
+    }
+
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 8px;
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    @media (min-width: 980px) {
+      .tab-nav {
+        width: auto;
+        flex: 1;
+        max-width: 720px;
+        margin-top: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .tab-nav {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .tab-btn {
+      min-height: 54px;
+      padding: 10px 14px;
+      border-radius: 15px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.11);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn:active {
+      transform: scale(0.97);
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--tea-dark);
+      border-color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Main Content Container */
+    .main-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 16px 104px;
+    }
+
+    /* Personal Primary Account Bar */
+    .primary-banner {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .page-panel {
+      display: none;
+    }
+
+    .page-panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.24rem;
+      font-weight: 900;
+      color: var(--tea-dark);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .grid-pos {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .grid-queue {
+      display: grid;
+      grid-template-columns: 1.18fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+      margin-bottom: 20px;
+    }
+
+    .grid-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 920px) {
+      .grid-pos,
+      .grid-queue,
+      .grid-two {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Touch-Optimized Large Buttons */
+    .btn {
+      min-height: 54px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-tea {
+      background: linear-gradient(135deg, var(--tea) 0%, var(--tea-dark) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 84, 48, 0.24);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(184, 121, 46, 0.24);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      color: var(--ink);
+    }
+
+    .btn-soft-tea {
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+      border: 1.5px solid #bdd9c4;
+    }
+
+    .btn-soft-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1.5px solid #ebbebe;
+    }
+
+    .label {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .input:focus,
+    .select:focus {
+      border-color: var(--tea);
+      background: #ffffff;
+    }
+
+    .gap-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Notice / Gate Box for Missing Primary Account */
+    .account-notice-box {
+      border: 2px dashed var(--gold);
+      background: var(--gold-soft);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Tab 1: POS Ordering */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 14px;
+    }
+
+    .tea-card {
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, var(--surface-alt) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tea-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .tea-name {
+      margin: 0 0 4px;
+      font-size: 1.14rem;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .tea-price {
+      font-size: 1.24rem;
+      font-weight: 900;
+      color: var(--gold-dark);
+    }
+
+    .cart-list {
+      border-top: 1.5px dashed var(--border);
+      border-bottom: 1.5px dashed var(--border);
+      padding: 10px 0;
+      margin: 14px 0;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .cart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0ebe0;
+    }
+
+    .cart-row:last-child {
+      border-bottom: none;
+    }
+
+    .qty-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .qty-btn:active {
+      transform: scale(0.95);
+    }
+
+    .total-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: var(--tea-soft);
+      margin-bottom: 14px;
+    }
+
+    .total-banner span:first-child {
+      font-weight: 800;
+      color: var(--tea-dark);
+      font-size: 1.06rem;
+    }
+
+    .total-banner span:last-child {
+      font-weight: 900;
+      color: var(--tea-dark);
+      font-size: 1.58rem;
+    }
+
+    /* Tab 2: Queue Display & Self-Service Ticket */
+    .board-hero {
+      background: linear-gradient(145deg, #ffffff 0%, #edf6ef 62%, #fcf4e6 100%);
+      border: 2.5px solid var(--tea);
+      border-radius: 24px;
+      padding: 28px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+
+    .board-pill {
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: var(--tea);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+    }
+
+    .board-num {
+      font-size: clamp(3.8rem, 8.5vw, 5.8rem);
+      font-weight: 900;
+      color: var(--tea-dark);
+      letter-spacing: 3px;
+      margin: 12px 0 8px;
+      line-height: 1.05;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preset-btn {
+      min-height: 52px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .preset-btn:active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+    }
+
+    .queue-card {
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .queue-card.calling {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .badge-wait {
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+    }
+
+    .badge-call {
+      background: var(--gold);
+      color: #ffffff;
+    }
+
+    .badge-done {
+      background: #e5e2db;
+      color: #5a5955;
+    }
+
+    /* Tab 3: Isolated Multi-Account Vault */
+    .plus-btn {
+      min-width: 58px;
+      height: 58px;
+      padding: 0 18px;
+      border-radius: 18px;
+      border: 2px solid #ffffff;
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+      color: #ffffff;
+      font-size: 1.85rem;
+      font-weight: 900;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(184, 121, 46, 0.34);
+      transition: transform 0.08s ease;
+    }
+
+    .plus-btn:active {
+      transform: scale(0.95);
+    }
+
+    .account-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 14px;
+    }
+
+    .account-card {
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 16px;
+      background: linear-gradient(180deg, #ffffff 0%, var(--surface-alt) 100%);
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .account-card.is-primary {
+      border-color: var(--tea);
+      background: linear-gradient(180deg, #f3faf5 0%, #ffffff 100%);
+    }
+
+    .account-card:hover {
+      border-color: var(--tea);
+      box-shadow: 0 8px 20px rgba(20, 51, 27, 0.12);
+    }
+
+    .account-card:active {
+      transform: scale(0.98);
+    }
+
+    .avatar-box {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: var(--tea-soft);
+      border: 1.5px solid #bdd9c4;
+      font-size: 1.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+
+    .vault-banner {
+      background: linear-gradient(135deg, var(--tea-dark) 0%, var(--tea) 65%, var(--tea-mid) 100%);
+      color: #ffffff;
+      border-radius: 24px;
+      padding: 24px 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 26px rgba(20, 51, 27, 0.22);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .vault-balance {
+      font-size: clamp(2.4rem, 5vw, 3.6rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      margin: 6px 0;
+      color: #fff7e6;
+    }
+
+    .vault-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .vault-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .quick-btn {
+      min-height: 54px;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .quick-btn:active {
+      transform: scale(0.96);
+    }
+
+    .quick-in {
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+      border: 1.5px solid #b9d7c0;
+    }
+
+    .quick-out {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1.5px solid #ebbebe;
+    }
+
+    .ledger-card {
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .amt-in {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--tea);
+    }
+
+    .amt-out {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--danger);
+    }
+
+    /* Tab 4: Admin Gate */
+    .lock-box {
+      max-width: 520px;
+      margin: 14px auto;
+      text-align: center;
+      padding: 28px 22px;
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .lock-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+    }
+
+    /* Modals, Confirm Sheet & Toast */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10005;
+      background: rgba(15, 27, 18, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: 24px;
+      border: 2px solid var(--tea);
+      max-width: 450px;
+      width: 100%;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .confirm-sheet {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10015;
+      width: min(490px, 92vw);
+      background: #1d291f;
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      display: none;
+    }
+
+    .confirm-sheet.open {
+      display: block;
+    }
+
+    .sync-overlay { position: fixed; inset: 0; z-index: 30000; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(20,51,27,.78); backdrop-filter: blur(4px); }
+    .sync-card { width: min(540px, 100%); max-height: calc(100vh - 36px); overflow: auto; background: var(--surface); border-radius: 24px; padding: 26px; box-shadow: 0 24px 70px rgba(0,0,0,.28); }
+    .sync-card h2 { margin: 0 0 8px; color: var(--tea-dark); font-size: 28px; }
+    .sync-lead { color: var(--muted); line-height: 1.65; margin: 0 0 18px; }
+    .sync-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .sync-actions button { min-height: 52px; font-size: 16px; }
+    .sync-note { background: #eef6ee; border: 1px solid #cfe3cf; color: #28502f; border-radius: 14px; padding: 12px 14px; line-height: 1.6; margin-top: 16px; font-size: 14px; }
+    .sync-status { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 13px; border-radius: 999px; background: #eef6ee; color: #28502f; font-size: 13px; font-weight: 800; }
+    .sync-error { color: #b3261e; font-weight: 800; line-height: 1.55; min-height: 24px; }
+    .remember-row { display: flex; align-items: center; gap: 8px; color: var(--muted); margin-top: 12px; }
+    .remember-row input { width: 18px; height: 18px; }
+    @media (max-width: 560px) { .sync-actions { grid-template-columns: 1fr; } .sync-card { padding: 20px; } }
+    .toast-box {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10030;
+      background: var(--tea-dark);
+      color: #ffffff;
+      padding: 14px 22px;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      max-width: 92vw;
+      text-align: center;
+      display: none;
+    }
+
+    .toast-box.open {
+      display: block;
+    }
+
+    @media (max-width: 740px) {
+      .order-opts-grid,
+      .admin-tea-form-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ledger password: required before deposit / expense -->
+  <div class="sync-overlay" id="syncLoginOverlay">
+    <div class="sync-card" role="dialog" aria-modal="true" aria-labelledby="syncLoginTitle">
+      <h2 id="syncLoginTitle">🔐 好茶茶莊管理員介面</h2>
+      <p class="sync-lead">管理員請輸入<strong>相同的主帳號名稱和相同的主帳號密碼</strong>登入，才會連到同一份茶莊資料。帳號名稱或密碼只要一個不同，就進不了同一份資料，也看不到別人的資料。</p>
+      <label class="label" for="syncAccountNameInput">主帳號名稱</label>
+      <input class="input" id="syncAccountNameInput" type="text" autocomplete="username" placeholder="例如：好茶茶莊" maxlength="40" />
+      <div style="height:12px"></div>
+      <label class="label" for="syncAccountPasswordInput">主帳號密碼</label>
+      <input class="input" id="syncAccountPasswordInput" type="password" autocomplete="current-password" placeholder="至少 6 碼" />
+      <label class="remember-row"><input id="syncRememberInput" type="checkbox" checked /> 在這台裝置保持登入</label>
+      <p class="sync-error" id="syncLoginError"></p>
+      <p class="muted" id="syncLoginStatus">管理員介面只登入已建立的主帳號；請使用一般使用者網站建立時相同的名稱和密碼。</p>
+      <div class="sync-actions">
+        <button type="button" class="btn btn-tea" id="syncLoginBtn">登入同步</button>
+      </div>
+      <div class="sync-note">主帳號密碼請記好，忘記後無法找回。進入莊主管理、金庫存入支出、叫號與完成號碼，還需要另外的管理密碼。</div>
+    </div>
+  </div>
+
+  <div id="ledgerPinModal" style="position:fixed;inset:0;z-index:20000;background:rgba(20,51,27,0.72);display:none;align-items:center;justify-content:center;padding:20px">
+    <div style="background:#ffffff;border-radius:24px;padding:32px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 42px rgba(0,0,0,0.35)">
+      <div style="font-size:2.6rem;line-height:1">🔐</div>
+      <h1 id="ledgerPinTitle" style="margin:12px 0 6px;font-size:1.5rem;font-weight:900;color:#14331b">需要管理密碼</h1>
+      <p id="ledgerPinText" style="margin:0 0 18px;color:#5c6b5e;font-weight:700">請輸入管理密碼後再確認。</p>
+      <input id="ledgerPinInput" type="password" inputmode="numeric" placeholder="管理密碼" maxlength="12" autocomplete="current-password" style="width:100%;min-height:56px;padding:12px 14px;border-radius:14px;border:1.5px solid #ddd3c0;background:#fbf8f2;font-size:1.1rem;font-weight:700;text-align:center;outline:none;box-sizing:border-box" />
+      <p id="ledgerPinError" style="display:none;margin:10px 0 0;color:#b53434;font-weight:800">密碼不正確，請再試一次</p>
+      <div style="display:flex;gap:12px;margin-top:16px">
+        <button type="button" id="ledgerPinCancelBtn" style="flex:1;min-height:56px;border:1.5px solid #ddd3c0;border-radius:14px;background:#ffffff;color:#14331b;font-size:1.05rem;font-weight:900;cursor:pointer">取消</button>
+        <button type="button" id="ledgerPinConfirmBtn" style="flex:1;min-height:56px;border:none;border-radius:14px;background:linear-gradient(135deg,#255430,#14331b);color:#ffffff;font-size:1.05rem;font-weight:900;cursor:pointer">確認</button>
+      </div>
+    </div>
+  </div>
+  <!-- Top Header & Four Navigation Tabs -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1"></path>
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+            <line x1="6" y1="2" x2="6" y2="4"></line>
+            <line x1="10" y1="2" x2="10" y2="4"></line>
+            <line x1="14" y1="2" x2="14" y2="4"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">好茶茶莊管理員介面</h1>
+          <p class="brand-sub">管理員介面・叫號管理・茶莊金庫・莊主管理</p>
+        </div>
+      </div>
+
+      <button type="button" id="headerPrimaryAccountBtn" class="primary-account-pill">
+        <span id="headerPrimaryAvatar">👤</span>
+        <span id="headerPrimaryLabel">我的主帳號：未設定</span>
+      </button>
+
+      <nav class="tab-nav" aria-label="主系統分頁">
+        <button type="button" class="tab-btn active" data-tab="view-queue">
+          <span>📺 叫號螢幕</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="view-vault">
+          <span>💰 茶莊金庫</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="view-admin">
+          <span>🔐 莊主管理</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- Personal Primary Account Status & Switch Bar -->
+    <div class="primary-banner">
+      <div>
+        <div style="font-weight:900;font-size:1.08rem;color:var(--tea-dark)">同步主帳號</div>
+        <div id="primaryBannerText" class="muted">尚未登入同步主帳號</div>
+      </div>
+      <div class="gap-row" style="flex-wrap:wrap;justify-content:flex-end">
+        <span class="sync-status" id="syncStatus">尚未登入同步主帳號</span>
+        <button type="button" class="btn btn-soft-tea" id="bannerSwitchBtn">金庫帳號</button>
+        <button type="button" class="btn btn-gold" id="bannerAddBtn">＋ 新增金庫帳號</button>
+        <button type="button" class="btn btn-outline" id="syncLogoutBtn">登出同步</button>
+      </div>
+    </div>
+
+    <div class="account-notice-box" id="noAccountNotice">
+      <div>
+        <div style="font-weight:900;font-size:1.05rem">尚未設定金庫帳號</div>
+        <div class="muted">先到茶莊金庫新增一個帳號，點單收入就會自動記入該帳號，並同步到其他裝置。</div>
+      </div>
+      <button type="button" class="btn btn-tea" id="noticeGoVaultBtn">前往金庫新增</button>
+    </div>
+
+    <!-- Queue management -->
+    <section class="page-panel active" id="view-queue">
+      <div class="grid-queue">
+        <div class="board-hero">
+          <span class="board-pill">目前叫號</span>
+          <div class="board-num" id="boardNum">—</div>
+          <div class="muted" id="boardSub">尚無叫號</div>
+          <div class="gap-row" style="justify-content:center;margin-top:18px">
+            <button type="button" class="btn btn-gold" id="callNextBtn">📣 叫下一號（管理員）</button>
+            <button type="button" class="btn btn-soft-tea" id="completeCurrentBtn">完成目前號碼（管理員）</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🎟️ 自助取號</h2></div>
+          <label class="label" for="ticketNameInput">稱呼（可留空）</label>
+          <input class="input" id="ticketNameInput" type="text" placeholder="例如：陳小姐" maxlength="30" />
+          <div style="height:12px"></div>
+          <button type="button" class="btn btn-tea btn-block" id="takeTicketBtn">取一個號碼</button>
+          <p class="muted" style="margin:10px 0 0">點單結帳也會自動產生號碼加入下方清單。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">📋 叫號清單</h2>
+          <button type="button" class="btn btn-soft-danger" id="clearDoneBtn">清除已完成</button>
+        </div>
+        <div id="queueList"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Vault -->
+    <section class="page-panel" id="view-vault">
+      <div class="vault-banner">
+        <div>
+          <div style="font-weight:800;opacity:.92" id="vaultAccountLabel">同步金庫</div>
+          <div class="vault-balance" id="vaultBalance">NT$ 0</div>
+          <div class="vault-pills">
+            <span class="vault-pill" id="vaultInPill">總收入 NT$ 0</span>
+            <span class="vault-pill" id="vaultOutPill">總支出 NT$ 0</span>
+            <span class="vault-pill" id="vaultCountPill">交易 0 筆</span>
+          </div>
+        </div>
+        <button type="button" class="plus-btn" id="addAccountBtn" aria-label="新增帳號">＋<span style="font-size:1rem">新增帳號</span></button>
+      </div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-head">
+          <h2 class="card-title">👥 帳號清單</h2>
+          <span class="muted">點卡片設為目前金庫帳號</span>
+        </div>
+        <div class="account-grid" id="accountGrid"></div>
+      </div>
+
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">💵 存入 / 支出</h2></div>
+          <label class="label" for="ledgerAmountInput">金額（NT$）</label>
+          <input class="input" id="ledgerAmountInput" type="number" inputmode="numeric" min="1" step="1" placeholder="例如：500" />
+          <div class="quick-grid">
+            <button type="button" class="quick-btn quick-in" data-quick="100">+100</button>
+            <button type="button" class="quick-btn quick-in" data-quick="500">+500</button>
+            <button type="button" class="quick-btn quick-in" data-quick="1000">+1000</button>
+          </div>
+          <label class="label" for="ledgerNoteInput">備註（可留空）</label>
+          <input class="input" id="ledgerNoteInput" type="text" placeholder="例如：賣茶收入、進貨" maxlength="60" />
+          <div style="height:14px"></div>
+          <div class="gap-row">
+            <button type="button" class="btn btn-tea" id="depositBtn" style="flex:1">存入</button>
+            <button type="button" class="btn btn-danger" id="withdrawBtn" style="flex:1">支出</button>
+          </div>
+          <p class="muted" style="margin:10px 0 0">金額會記在目前金庫帳號底下並同步到其他裝置。存入與支出需要輸入管理密碼。</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🧾 交易紀錄</h2></div>
+          <div id="ledgerList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Admin -->
+    <section class="page-panel" id="view-admin">
+      <div class="lock-box" id="adminLockBox">
+        <div class="lock-badge">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </div>
+        <h2 class="card-title" style="justify-content:center">莊主管理</h2>
+        <p class="muted">請輸入管理密碼。</p>
+        <label class="label" for="adminPinInput" style="text-align:left">管理密碼</label>
+        <input class="input" id="adminPinInput" type="password" inputmode="numeric" placeholder="輸入管理密碼" maxlength="12" />
+        <div style="height:14px"></div>
+        <button type="button" class="btn btn-tea btn-block" id="adminUnlockBtn">進入管理</button>
+      </div>
+
+      <div id="adminContent" style="display:none">
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">🍃 新增 / 編輯茶品</h2></div>
+            <input type="hidden" id="teaEditId" />
+            <label class="label" for="teaNameInput">茶品名稱</label>
+            <input class="input" id="teaNameInput" type="text" placeholder="例如：高山烏龍" maxlength="40" />
+            <div style="height:10px"></div>
+            <label class="label" for="teaCategoryInput">分類</label>
+            <input class="input" id="teaCategoryInput" type="text" placeholder="例如：烏龍茶" maxlength="20" />
+            <div style="height:10px"></div>
+            <label class="label" for="teaPriceInput">價格（NT$）</label>
+            <input class="input" id="teaPriceInput" type="number" inputmode="numeric" min="0" step="1" placeholder="例如：120" />
+            <div style="height:14px"></div>
+            <div class="gap-row">
+              <button type="button" class="btn btn-tea" id="saveTeaBtn" style="flex:1">儲存茶品</button>
+              <button type="button" class="btn btn-outline" id="cancelTeaEditBtn">取消編輯</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">⚙️ 系統設定</h2></div>
+            <label class="label" for="newPinInput">修改管理密碼（至少 4 碼）</label>
+            <input class="input" id="newPinInput" type="password" inputmode="numeric" placeholder="輸入新管理密碼" maxlength="12" />
+            <div style="height:12px"></div>
+            <button type="button" class="btn btn-gold btn-block" id="changePinBtn">修改管理密碼</button>
+            <div style="height:18px"></div>
+            <button type="button" class="btn btn-outline btn-block" id="adminLockBtn">鎖定管理</button>
+            <div style="height:18px"></div>
+            <button type="button" class="btn btn-danger btn-block" id="resetAllBtn">清除全部資料</button>
+            <p class="muted" style="margin:10px 0 0">會刪除帳號、金庫、叫號與茶品，回到預設狀態，無法復原。</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">📜 茶品清單</h2></div>
+          <div id="adminTeaList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Account modal -->
+  <div class="modal-overlay" id="accountModal">
+    <div class="modal-card">
+      <h2 class="card-title" style="justify-content:center">新增帳號</h2>
+      <p class="muted">每個帳號有自己的金庫與交易紀錄，互不干擾。</p>
+      <label class="label" for="accountNameInput" style="text-align:left">帳號名稱</label>
+      <input class="input" id="accountNameInput" type="text" placeholder="例如：阿明、店內帳" maxlength="30" />
+      <div style="height:10px"></div>
+      <label class="label" for="accountEmojiInput" style="text-align:left">圖示（可留空）</label>
+      <input class="input" id="accountEmojiInput" type="text" placeholder="例如：🍵" maxlength="4" />
+      <div style="height:16px"></div>
+      <div class="gap-row">
+        <button type="button" class="btn btn-tea" id="confirmAddAccountBtn" style="flex:1">建立並設為主帳號</button>
+        <button type="button" class="btn btn-outline" id="cancelAddAccountBtn">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm sheet -->
+  <div class="confirm-sheet" id="confirmSheet">
+    <div id="confirmText" style="font-weight:800;margin-bottom:14px">確定嗎？</div>
+    <div class="gap-row">
+      <button type="button" class="btn btn-danger" id="confirmYesBtn" style="flex:1">確定</button>
+      <button type="button" class="btn btn-outline" id="confirmNoBtn" style="flex:1">取消</button>
+    </div>
+  </div>
+
+  <div class="toast-box" id="toastBox"></div>
+
+  <script>
+  (function () {
+    'use strict';
+    var STORAGE_KEY = 'haocha-tea-system-v1';
+    var APP_MODE = 'admin';
+    var IS_ADMIN_SITE = APP_MODE === 'admin';
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+    }
+    function defaultState() {
+      return {
+        version: 2,
+        accountName: '',
+        updatedAt: 0,
+        pin: '1234',
+        primaryAccountId: null,
+        accounts: [],
+        teas: [
+          { id: uid(), name: '高山烏龍', category: '烏龍茶', price: 120 },
+          { id: uid(), name: '紅玉紅茶', category: '紅茶', price: 100 },
+          { id: uid(), name: '東方美人', category: '烏龍茶', price: 150 },
+          { id: uid(), name: '文山包種', category: '包種茶', price: 90 },
+          { id: uid(), name: '鐵觀音', category: '烏龍茶', price: 110 },
+          { id: uid(), name: '冷泡茶', category: '冷泡', price: 60 }
+        ],
+        queue: [],
+        nextNumber: 1,
+        currentQueueId: null
+      };
+    }
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        var s = JSON.parse(raw);
+        if (!s || (s.version !== 1 && s.version !== 2)) return defaultState();
+        s.accounts = Array.isArray(s.accounts) ? s.accounts : [];
+        s.teas = Array.isArray(s.teas) ? s.teas : [];
+        s.queue = Array.isArray(s.queue) ? s.queue : [];
+        s.pin = typeof s.pin === 'string' && s.pin ? s.pin : '1234';
+        s.nextNumber = Number(s.nextNumber) > 0 ? Number(s.nextNumber) : 1;
+        return s;
+      } catch (e) {
+        return defaultState();
+      }
+    }
+    var state = normalizeState(loadState(), '');
+    var cart = {}; // teaId -> qty
+    var adminUnlocked = false;
+    var pendingLedger = null;
+    var pendingAdminAction = null;
+    function closeLedgerPinModal() {
+      pendingLedger = null;
+      pendingAdminAction = null;
+      var modal = document.getElementById('ledgerPinModal');
+      if (modal) modal.style.display = 'none';
+      var inp = document.getElementById('ledgerPinInput');
+      if (inp) inp.value = '';
+      var err = document.getElementById('ledgerPinError');
+      if (err) err.style.display = 'none';
+    }
+    function openLedgerPinModal(pending) {
+      pendingLedger = pending;
+      pendingAdminAction = null;
+      var action = pending.type === 'in' ? '存入' : '支出';
+      document.getElementById('ledgerPinTitle').textContent = action + '需要管理密碼';
+      document.getElementById('ledgerPinText').textContent = '請輸入管理密碼，確認' + action + ' ' + money(pending.amount) + '。';
+      document.getElementById('ledgerPinError').style.display = 'none';
+      document.getElementById('ledgerPinInput').value = '';
+      document.getElementById('ledgerPinModal').style.display = 'flex';
+      setTimeout(function () { document.getElementById('ledgerPinInput').focus(); }, 50);
+    }
+    function requireAdminPassword(actionLabel, action) {
+      pendingLedger = null;
+      pendingAdminAction = action;
+      document.getElementById('ledgerPinTitle').textContent = actionLabel + '需要管理員密碼';
+      document.getElementById('ledgerPinText').textContent = '請輸入管理員密碼，確認' + actionLabel + '。';
+      document.getElementById('ledgerPinError').style.display = 'none';
+      document.getElementById('ledgerPinInput').value = '';
+      document.getElementById('ledgerPinModal').style.display = 'flex';
+      setTimeout(function () { document.getElementById('ledgerPinInput').focus(); }, 50);
+    }
+    function confirmLedgerWithPin() {
+      var inp = document.getElementById('ledgerPinInput');
+      if (!pendingLedger && !pendingAdminAction) { closeLedgerPinModal(); return; }
+      if (!inp || inp.value !== state.pin) {
+        document.getElementById('ledgerPinError').style.display = 'block';
+        if (inp) inp.select();
+        return;
+      }
+      if (pendingAdminAction) {
+        var adminAction = pendingAdminAction;
+        closeLedgerPinModal();
+        adminAction();
+        return;
+      }
+      var pending = pendingLedger;
+      closeLedgerPinModal();
+      var acc = state.accounts.find(function (a) { return a.id === pending.accountId; });
+      if (!acc) { toast('主帳號不存在，請重新選擇'); return; }
+      acc.ledger = acc.ledger || [];
+      acc.ledger.unshift({ id: uid(), type: pending.type, amount: pending.amount, note: pending.note, createdAt: Date.now() });
+      $('ledgerAmountInput').value = '';
+      $('ledgerNoteInput').value = '';
+      save(); renderPrimary(); renderVault();
+      toast((pending.type === 'in' ? '已存入 ' : '已支出 ') + money(pending.amount) + '（' + acc.name + '）');
+    }
+    var confirmCallback = null;
+    var toastTimer = null;
+
+    function save() {
+      if (sync.loggedIn) {
+        if (!sync.applyingRemote) {
+          state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
+          sync.dirty = true;
+        }
+        cacheSyncState();
+        if (!sync.applyingRemote) schedulePublish();
+      } else {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+    }
+    function $(id) { return document.getElementById(id); }
+    function on(id, event, handler) { var el = $(id); if (el) el.addEventListener(event, handler); }
+    function esc(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function money(n) {
+      return 'NT$ ' + Number(n || 0).toLocaleString('zh-TW');
+    }
+    function toast(msg) {
+      var box = $('toastBox');
+      box.textContent = msg;
+      box.classList.add('open');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { box.classList.remove('open'); }, 2600);
+    }
+    function askConfirm(text, cb) {
+      $('confirmText').textContent = text;
+      confirmCallback = cb;
+      $('confirmSheet').classList.add('open');
+    }
+    function primaryAccount() {
+      for (var i = 0; i < state.accounts.length; i++) {
+        if (state.accounts[i].id === state.primaryAccountId) return state.accounts[i];
+      }
+      return null;
+    }
+    function accountBalance(acc) {
+      var total = 0;
+      (acc.ledger || []).forEach(function (e) { total += e.type === 'in' ? e.amount : -e.amount; });
+      return total;
+    }
+    function fmtTime(ts) {
+      var d = new Date(ts);
+      return d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    /* ---------- Multi-device sync (no account connection required) ---------- */
+    var SYNC_RELAYS = [
+      'wss://relay.damus.io',
+      'wss://nos.lol',
+      'wss://relay.nostr.band',
+      'wss://relay.primal.net',
+      'wss://purplepag.es',
+      'wss://relay.snort.social',
+      'wss://relay.nostr.info',
+      'wss://nostr.mom',
+      'wss://relay.nostr.bg',
+      'wss://nostr.oxtr.dev'
+    ];
+    var SYNC_D_TAG = 'haocha-tea-system/state-v2';
+    var SYNC_SESSION_KEY = 'haocha-sync-session-v2';
+    var sync = {
+      loggedIn: false,
+      accountName: '',
+      accountKey: '',
+      secretKey: null,
+      aesKey: null,
+      aesKeyRaw: null,
+      pubkey: '',
+      sockets: {},
+      reconnectTimers: {},
+      publishWaiters: {},
+      publishTimer: null,
+      retryTimer: null,
+      publishing: false,
+      dirty: false,
+      applyingRemote: false,
+      initialEvents: [],
+      initialEose: 0,
+      initialResolve: null,
+      initialTimer: null,
+      lastEventCreatedAt: 0,
+      deviceId: ''
+    };
+    try {
+      sync.deviceId = localStorage.getItem('haocha-device-id') || '';
+      if (!sync.deviceId) {
+        sync.deviceId = uid() + uid();
+        localStorage.setItem('haocha-device-id', sync.deviceId);
+      }
+    } catch (e) { sync.deviceId = uid(); }
+
+    function normalizeAccountName(name) {
+      return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+    function normalizeState(s, accountName) {
+      var base = defaultState();
+      if (!s || typeof s !== 'object') s = base;
+      s.version = 2;
+      s.accountName = accountName || s.accountName || '';
+      s.updatedAt = Number(s.updatedAt) || 0;
+      s.pin = typeof s.pin === 'string' && s.pin ? s.pin : base.pin;
+      s.primaryAccountId = s.primaryAccountId || null;
+      s.accounts = Array.isArray(s.accounts) ? s.accounts : [];
+      s.teas = Array.isArray(s.teas) ? s.teas : base.teas;
+      s.queue = Array.isArray(s.queue) ? s.queue : [];
+      s.nextNumber = Number(s.nextNumber) > 0 ? Number(s.nextNumber) : 1;
+      s.currentQueueId = s.currentQueueId || null;
+      return s;
+    }
+    function cacheSyncState() {
+      if (!sync.pubkey) return;
+      try { localStorage.setItem('haocha-sync-cache-v2:' + sync.pubkey, JSON.stringify(state)); } catch (e) {}
+    }
+    function updateSyncStatus(text) {
+      var el = $('syncStatus');
+      if (el) el.textContent = text;
+      var loginStatus = $('syncLoginStatus');
+      if (loginStatus && !sync.loggedIn) loginStatus.textContent = text;
+    }
+    function bytesToHex(bytes) {
+      return Array.from(bytes).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
+    function hexToBytes(hex) {
+      var out = new Uint8Array(hex.length / 2);
+      for (var i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+      return out;
+    }
+    function bytesToBase64(bytes) {
+      var bin = '';
+      var chunk = 0x8000;
+      for (var i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+    function base64ToBytes(b64) {
+      var bin = atob(b64);
+      var out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    function concatBytes(parts) {
+      var len = parts.reduce(function (n, p) { return n + p.length; }, 0);
+      var out = new Uint8Array(len);
+      var offset = 0;
+      parts.forEach(function (p) { out.set(p, offset); offset += p.length; });
+      return out;
+    }
+    async function sha256Bytes(bytes) {
+      return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    }
+    async function taggedHash(tag, msg) {
+      var th = await sha256Bytes(new TextEncoder().encode(tag));
+      return sha256Bytes(concatBytes([th, th, msg]));
+    }
+
+    var SECP_P = (1n << 256n) - (1n << 32n) - 977n;
+    var SECP_N = BigInt('0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141');
+    var SECP_G = {
+      x: BigInt('0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'),
+      y: BigInt('0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8'),
+      z: 1n
+    };
+    function modP(a) { a %= SECP_P; return a < 0n ? a + SECP_P : a; }
+    function modPowP(a, e) {
+      var r = 1n; a = modP(a);
+      while (e) { if (e & 1n) r = r * a % SECP_P; a = a * a % SECP_P; e >>= 1n; }
+      return r;
+    }
+    function jacDouble(p) {
+      if (!p || p.z === 0n || p.y === 0n) return { x: 0n, y: 1n, z: 0n };
+      var yy = modP(p.y * p.y);
+      var s = modP(4n * p.x * yy);
+      var m = modP(3n * p.x * p.x);
+      var x = modP(m * m - 2n * s);
+      var y = modP(m * (s - x) - 8n * yy * yy);
+      var z = modP(2n * p.y * p.z);
+      return { x: x, y: y, z: z };
+    }
+    function jacAdd(p, q) {
+      if (!p || p.z === 0n) return q;
+      if (!q || q.z === 0n) return p;
+      var z1z1 = modP(p.z * p.z);
+      var z2z2 = modP(q.z * q.z);
+      var u1 = modP(p.x * z2z2);
+      var u2 = modP(q.x * z1z1);
+      var s1 = modP(p.y * q.z * z2z2);
+      var s2 = modP(q.y * p.z * z1z1);
+      if (u1 === u2) {
+        if (s1 !== s2) return { x: 0n, y: 1n, z: 0n };
+        return jacDouble(p);
+      }
+      var h = modP(u2 - u1);
+      var i = modP(4n * h * h);
+      var j = modP(h * i);
+      var r = modP(2n * (s2 - s1));
+      var v = modP(u1 * i);
+      var x = modP(r * r - j - 2n * v);
+      var y = modP(r * (v - x) - 2n * s1 * j);
+      var z = modP(((p.z + q.z) * (p.z + q.z) - z1z1 - z2z2) * h);
+      return { x: x, y: y, z: z };
+    }
+    function jacMul(k, point) {
+      var result = { x: 0n, y: 1n, z: 0n };
+      var addend = point || SECP_G;
+      while (k) {
+        if (k & 1n) result = jacAdd(result, addend);
+        addend = jacDouble(addend);
+        k >>= 1n;
+      }
+      return result;
+    }
+    function jacToAffine(p) {
+      if (!p || p.z === 0n) return null;
+      var zi = modPowP(p.z, SECP_P - 2n);
+      var zi2 = modP(zi * zi);
+      return { x: modP(p.x * zi2), y: modP(p.y * zi2 * zi) };
+    }
+    function bigTo32(n) {
+      return hexToBytes(n.toString(16).padStart(64, '0'));
+    }
+    function bytesToBig(bytes) {
+      return BigInt('0x' + (bytesToHex(bytes) || '0'));
+    }
+    async function schnorrSign(msgHash, secretKey) {
+      var d0 = bytesToBig(secretKey);
+      var point = jacToAffine(jacMul(d0));
+      var d = point.y % 2n === 0n ? d0 : SECP_N - d0;
+      var aux = crypto.getRandomValues(new Uint8Array(32));
+      var t = bigTo32(d ^ bytesToBig(await taggedHash('BIP0340/aux', aux)));
+      var rand = await taggedHash('BIP0340/nonce', concatBytes([t, bigTo32(point.x), msgHash]));
+      var k0 = bytesToBig(rand) % SECP_N;
+      if (!k0) throw new Error('簽名失敗');
+      var rPoint = jacToAffine(jacMul(k0));
+      var k = rPoint.y % 2n === 0n ? k0 : SECP_N - k0;
+      var e = bytesToBig(await taggedHash('BIP0340/challenge', concatBytes([bigTo32(rPoint.x), bigTo32(point.x), msgHash]))) % SECP_N;
+      return bytesToHex(concatBytes([bigTo32(rPoint.x), bigTo32((k + e * d) % SECP_N)]));
+    }
+    async function deriveSyncAccount(accountName, password) {
+      var accountKey = normalizeAccountName(accountName);
+      var material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+      var bits = new Uint8Array(await crypto.subtle.deriveBits({
+        name: 'PBKDF2',
+        salt: new TextEncoder().encode('haocha-tea-system-v2:' + accountKey),
+        iterations: 150000,
+        hash: 'SHA-256'
+      }, material, 512));
+      var secretValue = bytesToBig(bits.subarray(0, 32)) % (SECP_N - 1n) + 1n;
+      var secretKey = bigTo32(secretValue);
+      var aesKeyRaw = bits.slice(32, 64);
+      var aesKey = await crypto.subtle.importKey('raw', aesKeyRaw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+      var pubkey = jacToAffine(jacMul(secretValue)).x.toString(16).padStart(64, '0');
+      return { accountName: accountName.trim(), accountKey: accountKey, secretKey: secretKey, aesKeyRaw: aesKeyRaw, aesKey: aesKey, pubkey: pubkey };
+    }
+    async function gzipBytes(bytes) {
+      if (typeof CompressionStream === 'undefined') return null;
+      try {
+        var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch (e) { return null; }
+    }
+    async function gunzipBytes(bytes) {
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    async function encryptSyncState() {
+      var plain = new TextEncoder().encode(JSON.stringify(state));
+      var zipped = await gzipBytes(plain);
+      var payload = zipped || plain;
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      var cipher = new Uint8Array(await crypto.subtle.encrypt({
+        name: 'AES-GCM', iv: iv,
+        additionalData: new TextEncoder().encode(sync.pubkey + ':' + SYNC_D_TAG)
+      }, sync.aesKey, payload));
+      return {
+        v: 2,
+        accountName: sync.accountName,
+        updatedAt: state.updatedAt,
+        deviceId: sync.deviceId,
+        comp: zipped ? 'gzip' : 'none',
+        iv: bytesToBase64(iv),
+        data: bytesToBase64(cipher)
+      };
+    }
+    async function decryptSyncEnvelope(envelope) {
+      var plain = new Uint8Array(await crypto.subtle.decrypt({
+        name: 'AES-GCM', iv: base64ToBytes(envelope.iv),
+        additionalData: new TextEncoder().encode(sync.pubkey + ':' + SYNC_D_TAG)
+      }, sync.aesKey, base64ToBytes(envelope.data)));
+      if (envelope.comp === 'gzip') plain = await gunzipBytes(plain);
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+    async function buildSyncEvent() {
+      var envelope = await encryptSyncState();
+      var createdAt = Math.max(Math.floor(Date.now() / 1000), sync.lastEventCreatedAt + 1);
+      var event = {
+        pubkey: sync.pubkey,
+        created_at: createdAt,
+        kind: 30078,
+        tags: [['d', SYNC_D_TAG]],
+        content: JSON.stringify(envelope)
+      };
+      var serialized = JSON.stringify([0, event.pubkey, event.created_at, event.kind, event.tags, event.content]);
+      var idBytes = await sha256Bytes(new TextEncoder().encode(serialized));
+      event.id = bytesToHex(idBytes);
+      event.sig = await schnorrSign(idBytes, sync.secretKey);
+      return event;
+    }
+    function setSyncCredentials(derived) {
+      sync.accountName = derived.accountName;
+      sync.accountKey = derived.accountKey;
+      sync.secretKey = derived.secretKey;
+      sync.aesKeyRaw = derived.aesKeyRaw;
+      sync.aesKey = derived.aesKey;
+      sync.pubkey = derived.pubkey;
+    }
+    function saveSyncSession(remember) {
+      var data = JSON.stringify({
+        accountName: sync.accountName,
+        accountKey: sync.accountKey,
+        secretKey: bytesToBase64(sync.secretKey),
+        aesKeyRaw: bytesToBase64(sync.aesKeyRaw),
+        pubkey: sync.pubkey
+      });
+      try {
+        if (remember) { localStorage.setItem(SYNC_SESSION_KEY, data); sessionStorage.removeItem(SYNC_SESSION_KEY); }
+        else { sessionStorage.setItem(SYNC_SESSION_KEY, data); localStorage.removeItem(SYNC_SESSION_KEY); }
+      } catch (e) {}
+    }
+    function loadSyncSession() {
+      try { return JSON.parse(localStorage.getItem(SYNC_SESSION_KEY) || sessionStorage.getItem(SYNC_SESSION_KEY) || 'null'); }
+      catch (e) { return null; }
+    }
+    function clearSyncSession() {
+      try { localStorage.removeItem(SYNC_SESSION_KEY); sessionStorage.removeItem(SYNC_SESSION_KEY); } catch (e) {}
+    }
+    function openSocketCount() {
+      return Object.values(sync.sockets).filter(function (ws) { return ws && ws.readyState === WebSocket.OPEN; }).length;
+    }
+    function connectRelay(url) {
+      var existing = sync.sockets[url];
+      if (existing && (existing.readyState === WebSocket.OPEN || existing.readyState === WebSocket.CONNECTING)) return;
+      var ws;
+      try { ws = new WebSocket(url); } catch (e) { return; }
+      sync.sockets[url] = ws;
+      ws.onopen = function () {
+        try {
+          ws.send(JSON.stringify(['REQ', 'haocha-sync', {
+            kinds: [30078], authors: [sync.pubkey], '#d': [SYNC_D_TAG], limit: 1
+          }]));
+        } catch (e) {}
+        if (sync.loggedIn && sync.dirty) schedulePublish(300);
+        else if (sync.loggedIn) updateSyncStatus('● 已同步');
+      };
+      ws.onmessage = function (ev) {
+        var msg;
+        try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        if (msg[0] === 'EVENT' && msg[2]) handleRemoteEvent(msg[2]);
+        else if (msg[0] === 'EOSE') {
+          sync.initialEose++;
+          checkInitialFetch();
+        } else if (msg[0] === 'OK') {
+          var waiter = sync.publishWaiters[msg[1]];
+          if (waiter) {
+            if (msg[2]) {
+              delete sync.publishWaiters[msg[1]];
+              waiter.resolve(true);
+            } else if (--waiter.remaining <= 0) {
+              delete sync.publishWaiters[msg[1]];
+              waiter.resolve(false);
+            }
+          }
+        }
+      };
+      ws.onerror = function () { try { ws.close(); } catch (e) {} };
+      ws.onclose = function () {
+        if (sync.sockets[url] === ws) delete sync.sockets[url];
+        if (sync.loggedIn && !sync.reconnectTimers[url]) {
+          if (!openSocketCount()) updateSyncStatus('● 同步連線中斷，自動重連中');
+          else if (!sync.dirty) updateSyncStatus('● 已同步');
+          sync.reconnectTimers[url] = setTimeout(function () {
+            delete sync.reconnectTimers[url];
+            if (sync.loggedIn) connectRelay(url);
+          }, 3000);
+        }
+      };
+    }
+    function connectAllRelays() { SYNC_RELAYS.forEach(connectRelay); }
+    function disconnectRelays() {
+      Object.keys(sync.reconnectTimers).forEach(function (url) { clearTimeout(sync.reconnectTimers[url]); });
+      sync.reconnectTimers = {};
+      Object.values(sync.sockets).forEach(function (ws) { try { ws.close(); } catch (e) {} });
+      sync.sockets = {};
+    }
+    function checkInitialFetch() {
+      if (!sync.initialResolve) return;
+      if (sync.initialEose >= 2) {
+        var resolve = sync.initialResolve;
+        sync.initialResolve = null;
+        if (sync.initialTimer) clearTimeout(sync.initialTimer);
+        setTimeout(function () { resolve(latestInitialEvent()); }, 700);
+      }
+    }
+    function latestInitialEvent() {
+      if (!sync.initialEvents.length) return null;
+      return sync.initialEvents.slice().sort(function (a, b) { return b.created_at - a.created_at; })[0];
+    }
+    function fetchInitialEvent(timeoutMs) {
+      sync.initialEvents = [];
+      sync.initialEose = 0;
+      connectAllRelays();
+      return new Promise(function (resolve) {
+        sync.initialResolve = resolve;
+        sync.initialTimer = setTimeout(function () {
+          if (sync.initialResolve) {
+            sync.initialResolve = null;
+            resolve(latestInitialEvent());
+          }
+        }, timeoutMs || 7000);
+        checkInitialFetch();
+      });
+    }
+    async function handleRemoteEvent(event) {
+      if (!event || event.pubkey !== sync.pubkey || event.kind !== 30078) return;
+      var dTag = (event.tags || []).find(function (t) { return t[0] === 'd'; });
+      if (!dTag || dTag[1] !== SYNC_D_TAG) return;
+      if (!sync.loggedIn) {
+        if (!sync.initialEvents.some(function (e) { return e.id === event.id; })) sync.initialEvents.push(event);
+        return;
+      }
+      sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, Number(event.created_at) || 0);
+      var envelope;
+      try { envelope = JSON.parse(event.content); } catch (e) { return; }
+      if (!envelope || envelope.deviceId === sync.deviceId) {
+        if (envelope && envelope.updatedAt >= state.updatedAt) updateSyncStatus('● 已同步');
+        return;
+      }
+      if (Number(envelope.updatedAt) <= Number(state.updatedAt || 0)) return;
+      try {
+        var remoteState = normalizeState(await decryptSyncEnvelope(envelope), sync.accountName);
+        if (Number(remoteState.updatedAt) <= Number(state.updatedAt || 0)) return;
+        var oldPin = state.pin;
+        sync.applyingRemote = true;
+        state = remoteState;
+        sync.dirty = false;
+        cart = {};
+        if (oldPin !== state.pin) adminUnlocked = false;
+        closeLedgerPinModal();
+        cacheSyncState();
+        renderAll();
+        sync.applyingRemote = false;
+        updateSyncStatus('● 已同步其他裝置更新');
+        toast('已同步其他裝置的最新資料');
+      } catch (e) {
+        sync.applyingRemote = false;
+      }
+    }
+    function schedulePublish(delay) {
+      if (!sync.loggedIn) return;
+      updateSyncStatus('● 同步中…');
+      if (sync.publishTimer) clearTimeout(sync.publishTimer);
+      sync.publishTimer = setTimeout(publishSyncState, delay == null ? 700 : delay);
+    }
+    async function publishSyncState() {
+      if (!sync.loggedIn || !sync.dirty || sync.publishing) return;
+      if (!openSocketCount()) {
+        connectAllRelays();
+        updateSyncStatus('● 離線待同步，資料先存在本機');
+        if (sync.retryTimer) clearTimeout(sync.retryTimer);
+        sync.retryTimer = setTimeout(publishSyncState, 5000);
+        return;
+      }
+      sync.publishing = true;
+      var publishingUpdatedAt = state.updatedAt;
+      try {
+        var event = await buildSyncEvent();
+        var sent = 0;
+        var okPromise = new Promise(function (resolve) {
+          sync.publishWaiters[event.id] = { resolve: resolve, remaining: openSocketCount() };
+          setTimeout(function () {
+            if (sync.publishWaiters[event.id]) {
+              delete sync.publishWaiters[event.id];
+              resolve(false);
+            }
+          }, 7000);
+        });
+        Object.values(sync.sockets).forEach(function (ws) {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            try { ws.send(JSON.stringify(['EVENT', event])); sent++; } catch (e) {}
+          }
+        });
+        var ok = sent > 0 && await okPromise;
+        if (ok) {
+          sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, event.created_at);
+          if (state.updatedAt === publishingUpdatedAt) sync.dirty = false;
+          updateSyncStatus(sync.dirty ? '● 同步中…' : '● 已同步');
+          if (sync.dirty) schedulePublish(300);
+        } else {
+          updateSyncStatus('● 同步失敗，稍後自動重試');
+          if (sync.retryTimer) clearTimeout(sync.retryTimer);
+          sync.retryTimer = setTimeout(publishSyncState, 5000);
+        }
+      } catch (e) {
+        updateSyncStatus('● 同步失敗，稍後自動重試');
+        if (sync.retryTimer) clearTimeout(sync.retryTimer);
+        sync.retryTimer = setTimeout(publishSyncState, 5000);
+      }
+      sync.publishing = false;
+    }
+    function ensureVaultAccount() {
+      if (!state.accounts.length) {
+        var acc = { id: uid(), name: sync.accountName || '好茶茶莊', emoji: '🍵', ledger: [], createdAt: Date.now() };
+        state.accounts.push(acc);
+        state.primaryAccountId = acc.id;
+      } else if (!primaryAccount()) {
+        state.primaryAccountId = state.accounts[0].id;
+      }
+    }
+    function showSyncLogin(message) {
+      var overlay = $('syncLoginOverlay');
+      if (overlay) overlay.style.display = 'flex';
+      if (message) $('syncLoginError').textContent = message;
+    }
+    function hideSyncLogin() {
+      var overlay = $('syncLoginOverlay');
+      if (overlay) overlay.style.display = 'none';
+      $('syncLoginError').textContent = '';
+    }
+    async function loginSync(mode) {
+      var accountName = $('syncAccountNameInput').value.trim();
+      var password = $('syncAccountPasswordInput').value;
+      var remember = $('syncRememberInput').checked;
+      var errorEl = $('syncLoginError');
+      errorEl.textContent = '';
+      if (accountName.length < 2) { errorEl.textContent = '請輸入主帳號名稱，至少 2 個字。'; return; }
+      if (password.length < 6) { errorEl.textContent = '主帳號密碼至少 6 碼，請設定一組自己記得住的密碼。'; return; }
+      $('syncLoginBtn').disabled = true;
+      if ($('syncCreateBtn')) $('syncCreateBtn').disabled = true;
+      updateSyncStatus(mode === 'create' ? '正在建立同步主帳號…' : '正在登入並同步資料…');
+      try {
+        var derived = await deriveSyncAccount(accountName, password);
+        setSyncCredentials(derived);
+        sync.loggedIn = false;
+        var remoteEvent = await fetchInitialEvent(8000);
+        if (!remoteEvent && sync.initialEose < 2) {
+          disconnectRelays();
+          errorEl.textContent = '同步連線不穩定，請確認網路後再試一次。';
+          updateSyncStatus('同步連線不穩定');
+          return;
+        }
+        if (mode === 'create' && remoteEvent) {
+          disconnectRelays();
+          errorEl.textContent = '這個主帳號已經存在，請改按「登入同步」。如果密碼不同，會找不到原來的資料。';
+          updateSyncStatus('主帳號已存在');
+          return;
+        }
+        if (mode === 'login' && !remoteEvent) {
+          disconnectRelays();
+          errorEl.textContent = '找不到這個主帳號。請確認名稱和密碼完全相同；第一次使用請按「建立新主帳號」。';
+          updateSyncStatus('找不到主帳號');
+          return;
+        }
+        if (mode === 'create') {
+          state = normalizeState(state, sync.accountName);
+          ensureVaultAccount();
+          state.updatedAt = Date.now();
+          sync.dirty = true;
+        } else {
+          var envelope = JSON.parse(remoteEvent.content);
+          state = normalizeState(await decryptSyncEnvelope(envelope), sync.accountName);
+          sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, Number(remoteEvent.created_at) || 0);
+          sync.dirty = false;
+        }
+        sync.loggedIn = true;
+        saveSyncSession(remember);
+        $('syncAccountPasswordInput').value = '';
+        hideSyncLogin();
+        cart = {};
+        adminUnlocked = false;
+        cacheSyncState();
+        renderAll();
+        connectAllRelays();
+        if (sync.dirty) {
+          schedulePublish(100);
+          toast('同步主帳號已建立，其他裝置用同一個名稱和密碼登入即可同步');
+        } else {
+          updateSyncStatus('● 已同步');
+          toast('已登入同步主帳號「' + sync.accountName + '」');
+        }
+      } catch (e) {
+        disconnectRelays();
+        sync.loggedIn = false;
+        errorEl.textContent = '同步連線失敗，請確認網路後再試一次。';
+        updateSyncStatus('同步連線失敗');
+      } finally {
+        $('syncLoginBtn').disabled = false;
+        if ($('syncCreateBtn')) $('syncCreateBtn').disabled = false;
+      }
+    }
+    function logoutSync() {
+      sync.loggedIn = false;
+      sync.dirty = false;
+      disconnectRelays();
+      clearSyncSession();
+      adminUnlocked = false;
+      closeLedgerPinModal();
+      showSyncLogin('');
+      updateSyncStatus('尚未登入同步主帳號');
+      toast('已登出同步主帳號');
+    }
+    async function autoLoginSync() {
+      var session = loadSyncSession();
+      if (!session || !session.pubkey || !session.secretKey || !session.aesKeyRaw) {
+        showSyncLogin('');
+        updateSyncStatus('尚未登入同步主帳號');
+        return;
+      }
+      try {
+        sync.accountName = session.accountName || '';
+        sync.accountKey = session.accountKey || normalizeAccountName(sync.accountName);
+        sync.secretKey = base64ToBytes(session.secretKey);
+        sync.aesKeyRaw = base64ToBytes(session.aesKeyRaw);
+        sync.aesKey = await crypto.subtle.importKey('raw', sync.aesKeyRaw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+        sync.pubkey = session.pubkey;
+        var cached = null;
+        try { cached = JSON.parse(localStorage.getItem('haocha-sync-cache-v2:' + sync.pubkey) || 'null'); } catch (e) {}
+        if (cached) {
+          state = normalizeState(cached, sync.accountName);
+          sync.loggedIn = true;
+          hideSyncLogin();
+          renderAll();
+          updateSyncStatus('● 正在同步最新資料…');
+          connectAllRelays();
+          var cachedUpdatedAt = Number(state.updatedAt || 0);
+          fetchInitialEvent(5000).then(function (remoteEvent) {
+            if (!sync.loggedIn || Number(state.updatedAt || 0) !== cachedUpdatedAt) return;
+            var remoteUpdatedAt = 0;
+            try { remoteUpdatedAt = Number(JSON.parse(remoteEvent.content).updatedAt || 0); } catch (e) {}
+            if (cachedUpdatedAt > remoteUpdatedAt) {
+              sync.dirty = true;
+              schedulePublish(100);
+            } else {
+              updateSyncStatus('● 已同步');
+            }
+          });
+        } else {
+          showSyncLogin('');
+          updateSyncStatus('正在登入並同步資料…');
+          var remoteEvent = await fetchInitialEvent(8000);
+          if (!remoteEvent) throw new Error('no remote');
+          var envelope = JSON.parse(remoteEvent.content);
+          state = normalizeState(await decryptSyncEnvelope(envelope), sync.accountName);
+          sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, Number(remoteEvent.created_at) || 0);
+          sync.loggedIn = true;
+          hideSyncLogin();
+          cacheSyncState();
+          renderAll();
+          connectAllRelays();
+          updateSyncStatus('● 已同步');
+        }
+      } catch (e) {
+        sync.loggedIn = false;
+        disconnectRelays();
+        showSyncLogin('自動登入失敗，請重新輸入主帳號名稱和密碼。');
+        updateSyncStatus('尚未登入同步主帳號');
+      }
+    }
+    setInterval(function () {
+      if (!sync.loggedIn) return;
+      connectAllRelays();
+      if (sync.dirty) schedulePublish(300);
+      else if (openSocketCount()) updateSyncStatus('● 已同步');
+    }, 15000);
+    window.addEventListener('online', function () {
+      if (sync.loggedIn) { connectAllRelays(); if (sync.dirty) schedulePublish(300); }
+    });
+
+    /* ---------- Tabs ---------- */
+    function switchTab(tabId) {
+      var allowedTabs = IS_ADMIN_SITE ? ['view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue'];
+      if (allowedTabs.indexOf(tabId) < 0) tabId = allowedTabs[0];
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+      });
+      document.querySelectorAll('.page-panel').forEach(function (panel) {
+        panel.classList.toggle('active', panel.id === tabId);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.querySelectorAll('.tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+    });
+
+    /* ---------- Primary account header/banner ---------- */
+    function renderPrimary() {
+      var acc = primaryAccount();
+      $('headerPrimaryAvatar').textContent = acc ? (acc.emoji || '👤') : '👤';
+      $('headerPrimaryLabel').textContent = sync.loggedIn ? ('同步主帳號：' + sync.accountName) : '同步主帳號：未登入';
+      $('primaryBannerText').textContent = sync.loggedIn
+        ? sync.accountName + (IS_ADMIN_SITE ? (acc ? '・金庫「' + acc.name + '」餘額 ' + money(accountBalance(acc)) : '・尚未設定金庫帳號') : '・已連到同一份茶莊資料')
+        : '尚未登入同步主帳號';
+      if ($('noAccountNotice')) $('noAccountNotice').style.display = acc ? 'none' : 'flex';
+      if ($('checkoutHint')) $('checkoutHint').textContent = acc
+        ? '結帳金額會記入「' + acc.name + '」金庫收入，並同步到其他裝置。'
+        : '尚未設定金庫帳號：仍可結帳取號，但不會記入金庫。';
+    }
+    on('headerPrimaryAccountBtn', 'click', function () { switchTab('view-vault'); });
+    on('bannerSwitchBtn', 'click', function () { switchTab('view-vault'); });
+    on('noticeGoVaultBtn', 'click', function () {
+      switchTab('view-vault');
+      openAccountModal();
+    });
+
+    /* ---------- Menu & cart ---------- */
+    function renderMenu() {
+      var grid = $('menuGrid');
+      if (!grid) return;
+      if (!state.teas.length) {
+        grid.innerHTML = '<p class="muted">目前沒有茶品，請由管理員在管理員介面新增。</p>';
+        return;
+      }
+      grid.innerHTML = state.teas.map(function (tea) {
+        return '<div class="tea-card">' +
+          '<div><span class="tea-tag">' + esc(tea.category || '茶品') + '</span>' +
+          '<h3 class="tea-name">' + esc(tea.name) + '</h3>' +
+          '<div class="tea-price">' + money(tea.price) + '</div></div>' +
+          '<button type="button" class="btn btn-tea btn-block" data-add-tea="' + esc(tea.id) + '">加入購物車</button>' +
+          '</div>';
+      }).join('');
+      grid.querySelectorAll('[data-add-tea]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-add-tea');
+          cart[id] = (cart[id] || 0) + 1;
+          renderCart();
+          var tea = state.teas.find(function (t) { return t.id === id; });
+          toast('已加入「' + (tea ? tea.name : '茶品') + '」');
+        });
+      });
+    }
+    function cartItems() {
+      return Object.keys(cart).map(function (id) {
+        var tea = state.teas.find(function (t) { return t.id === id; });
+        return tea ? { tea: tea, qty: cart[id] } : null;
+      }).filter(Boolean);
+    }
+    function cartTotal() {
+      return cartItems().reduce(function (sum, it) { return sum + it.tea.price * it.qty; }, 0);
+    }
+    function renderCart() {
+      if (!$('cartList') || !$('cartTotal')) return;
+      var items = cartItems();
+      var list = $('cartList');
+      if (!items.length) {
+        list.innerHTML = '<p class="muted" style="margin:6px 0">購物車是空的，從左邊選茶品加入。</p>';
+      } else {
+        list.innerHTML = items.map(function (it) {
+          return '<div class="cart-row">' +
+            '<div><div style="font-weight:900">' + esc(it.tea.name) + '</div>' +
+            '<div class="muted">' + money(it.tea.price) + ' × ' + it.qty + ' ＝ ' + money(it.tea.price * it.qty) + '</div></div>' +
+            '<div class="qty-box">' +
+            '<button type="button" class="qty-btn" data-cart-dec="' + esc(it.tea.id) + '" aria-label="減少">−</button>' +
+            '<b>' + it.qty + '</b>' +
+            '<button type="button" class="qty-btn" data-cart-inc="' + esc(it.tea.id) + '" aria-label="增加">＋</button>' +
+            '</div></div>';
+        }).join('');
+        list.querySelectorAll('[data-cart-inc]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-cart-inc');
+            cart[id] = (cart[id] || 0) + 1;
+            renderCart();
+          });
+        });
+        list.querySelectorAll('[data-cart-dec]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-cart-dec');
+            cart[id] = (cart[id] || 0) - 1;
+            if (cart[id] <= 0) delete cart[id];
+            renderCart();
+          });
+        });
+      }
+      $('cartTotal').textContent = money(cartTotal());
+    }
+    on('clearCartBtn', 'click', function () {
+      if (!cartItems().length) { toast('購物車已經是空的'); return; }
+      cart = {};
+      renderCart();
+      toast('購物車已清空');
+    });
+
+    /* ---------- Queue ---------- */
+    function addQueueTicket(name, detail) {
+      var ticket = {
+        id: uid(),
+        number: state.nextNumber++,
+        name: name || '',
+        detail: detail || '',
+        status: 'waiting',
+        createdAt: Date.now()
+      };
+      state.queue.push(ticket);
+      return ticket;
+    }
+    function currentTicket() {
+      return state.queue.find(function (q) { return q.id === state.currentQueueId; }) || null;
+    }
+    function renderQueue() {
+      var cur = currentTicket();
+      $('boardNum').textContent = cur ? String(cur.number).padStart(3, '0') : '—';
+      $('boardSub').textContent = cur
+        ? ('請 ' + (cur.name || '顧客') + ' 前來取茶' + (cur.detail ? '・' + cur.detail : ''))
+        : (IS_ADMIN_SITE ? '尚無叫號，點「叫下一號」開始' : '尚無叫號，請等候管理員叫號');
+      var list = $('queueList');
+      if (!state.queue.length) {
+        list.innerHTML = '<p class="muted">目前沒有號碼。自助取號或點單結帳後會出現在這裡。</p>';
+        return;
+      }
+      var badge = { waiting: ['badge-wait', '等待中'], calling: ['badge-call', '叫號中'], done: ['badge-done', '已完成'] };
+      list.innerHTML = state.queue.map(function (q) {
+        var b = badge[q.status] || badge.waiting;
+        return '<div class="queue-card' + (q.status === 'calling' ? ' calling' : '') + '">' +
+          '<div><b style="font-size:1.3rem">' + String(q.number).padStart(3, '0') + '</b> ' +
+          '<span class="badge ' + b[0] + '">' + b[1] + '</span>' +
+          '<div class="muted">' + esc(q.name || '顧客') + (q.detail ? '・' + esc(q.detail) : '') + '・' + fmtTime(q.createdAt) + '</div></div>' +
+          '<div class="gap-row">' +
+          (IS_ADMIN_SITE && q.status === 'waiting' ? '<button type="button" class="btn btn-gold" data-queue-call="' + esc(q.id) + '">叫號</button>' : '') +
+          (IS_ADMIN_SITE && q.status !== 'done' ? '<button type="button" class="btn btn-soft-tea" data-queue-done="' + esc(q.id) + '">完成</button>' : '') +
+          (IS_ADMIN_SITE ? '<button type="button" class="btn btn-soft-danger" data-queue-remove="' + esc(q.id) + '">移除</button>' : '') +
+          '</div></div>';
+      }).join('');
+      list.querySelectorAll('[data-queue-call]').forEach(function (btn) {
+        btn.addEventListener('click', function () { var id = btn.getAttribute('data-queue-call'); requireAdminPassword('叫號', function () { callTicket(id); }); });
+      });
+      list.querySelectorAll('[data-queue-done]').forEach(function (btn) {
+        btn.addEventListener('click', function () { var id = btn.getAttribute('data-queue-done'); requireAdminPassword('完成號碼', function () { finishTicket(id); }); });
+      });
+      list.querySelectorAll('[data-queue-remove]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-queue-remove');
+          requireAdminPassword('移除號碼', function () {
+            state.queue = state.queue.filter(function (q) { return q.id !== id; });
+            if (state.currentQueueId === id) state.currentQueueId = null;
+            save(); renderQueue();
+            toast('已移除該號碼');
+          });
+        });
+      });
+    }
+    function callTicket(id) {
+      state.queue.forEach(function (q) {
+        if (q.status === 'calling') q.status = 'waiting';
+      });
+      var t = state.queue.find(function (q) { return q.id === id; });
+      if (!t) return;
+      t.status = 'calling';
+      state.currentQueueId = t.id;
+      save(); renderQueue();
+      toast('現在叫號 ' + String(t.number).padStart(3, '0'));
+    }
+    function finishTicket(id) {
+      var t = state.queue.find(function (q) { return q.id === id; });
+      if (!t) return;
+      t.status = 'done';
+      if (state.currentQueueId === id) state.currentQueueId = null;
+      save(); renderQueue();
+      toast('號碼 ' + String(t.number).padStart(3, '0') + ' 已完成');
+    }
+    on('callNextBtn', 'click', function () {
+      var next = state.queue.find(function (q) { return q.status === 'waiting'; });
+      if (!next) { toast('沒有等待中的號碼'); return; }
+      requireAdminPassword('叫下一號', function () { callTicket(next.id); });
+    });
+    on('completeCurrentBtn', 'click', function () {
+      var cur = currentTicket();
+      if (!cur) { toast('目前沒有叫號中的號碼'); return; }
+      requireAdminPassword('完成目前號碼', function () { finishTicket(cur.id); });
+    });
+    on('takeTicketBtn', 'click', function () {
+      var name = $('ticketNameInput').value.trim();
+      var t = addQueueTicket(name, '自助取號');
+      $('ticketNameInput').value = '';
+      save(); renderQueue();
+      toast('取號成功，你的號碼是 ' + String(t.number).padStart(3, '0'));
+    });
+    on('clearDoneBtn', 'click', function () {
+      if (!state.queue.some(function (q) { return q.status === 'done'; })) { toast('沒有已完成的號碼'); return; }
+      requireAdminPassword('清除已完成號碼', function () {
+        state.queue = state.queue.filter(function (q) { return q.status !== 'done'; });
+        save(); renderQueue();
+        toast('已清除已完成號碼');
+      });
+    });
+
+    /* ---------- Checkout ---------- */
+    on('checkoutBtn', 'click', function () {
+      var items = cartItems();
+      if (!items.length) { toast('購物車是空的，先選茶品'); return; }
+      var total = cartTotal();
+      var detail = items.map(function (it) { return it.tea.name + '×' + it.qty; }).join('、');
+      var name = $('customerNameInput').value.trim();
+      var ticket = addQueueTicket(name, detail + '・' + money(total));
+      var acc = primaryAccount();
+      if (acc && total > 0) {
+        acc.ledger = acc.ledger || [];
+        acc.ledger.unshift({
+          id: uid(), type: 'in', amount: total,
+          note: '點單收入（號碼 ' + String(ticket.number).padStart(3, '0') + '：' + detail + '）',
+          createdAt: Date.now()
+        });
+      }
+      cart = {};
+      $('customerNameInput').value = '';
+      save();
+      renderCart(); renderQueue(); renderPrimary(); renderVault();
+      toast('結帳完成！號碼 ' + String(ticket.number).padStart(3, '0') + '，共 ' + money(total));
+      switchTab('view-queue');
+    });
+
+    /* ---------- Vault & accounts ---------- */
+    function renderVault() {
+      if (!$('vaultBalance') || !$('accountGrid') || !$('ledgerList')) return;
+      var acc = primaryAccount();
+      $('vaultAccountLabel').textContent = acc ? ('主帳號金庫・' + acc.name) : '主帳號金庫（未設定）';
+      var ledger = acc ? (acc.ledger || []) : [];
+      var totalIn = ledger.filter(function (e) { return e.type === 'in'; })
+        .reduce(function (s, e) { return s + e.amount; }, 0);
+      var totalOut = ledger.filter(function (e) { return e.type === 'out'; })
+        .reduce(function (s, e) { return s + e.amount; }, 0);
+      $('vaultBalance').textContent = money(acc ? accountBalance(acc) : 0);
+      $('vaultInPill').textContent = '總收入 ' + money(totalIn);
+      $('vaultOutPill').textContent = '總支出 ' + money(totalOut);
+      $('vaultCountPill').textContent = '交易 ' + ledger.length + ' 筆';
+
+      var grid = $('accountGrid');
+      if (!state.accounts.length) {
+        grid.innerHTML = '<p class="muted">還沒有帳號，點右上角「＋新增帳號」建立第一個。</p>';
+      } else {
+        grid.innerHTML = state.accounts.map(function (a) {
+          var isPrimary = a.id === state.primaryAccountId;
+          return '<div class="account-card' + (isPrimary ? ' is-primary' : '') + '" data-account="' + esc(a.id) + '" role="button" tabindex="0">' +
+            '<div class="avatar-box">' + esc(a.emoji || '👤') + '</div>' +
+            '<div style="font-weight:900;font-size:1.1rem">' + esc(a.name) + '</div>' +
+            '<div class="muted">' + (isPrimary ? '⭐ 目前主帳號' : '點選設為主帳號') + '</div>' +
+            '<div style="font-weight:900;color:var(--tea-dark);margin-top:6px">' + money(accountBalance(a)) + '</div>' +
+            '</div>';
+        }).join('');
+        grid.querySelectorAll('[data-account]').forEach(function (card) {
+          function choose() {
+            state.primaryAccountId = card.getAttribute('data-account');
+            save(); renderPrimary(); renderVault();
+            var a = primaryAccount();
+            toast('主帳號已切換為「' + (a ? a.name : '') + '」');
+          }
+          card.addEventListener('click', choose);
+          card.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(); }
+          });
+        });
+      }
+
+      var list = $('ledgerList');
+      if (!acc) {
+        list.innerHTML = '<p class="muted">先新增並選擇主帳號，這裡會顯示該帳號的交易紀錄。</p>';
+      } else if (!ledger.length) {
+        list.innerHTML = '<p class="muted">「' + esc(acc.name) + '」還沒有交易紀錄。</p>';
+      } else {
+        list.innerHTML = ledger.map(function (e) {
+          return '<div class="ledger-card">' +
+            '<div><div style="font-weight:800">' + esc(e.note || (e.type === 'in' ? '收入' : '支出')) + '</div>' +
+            '<div class="muted">' + fmtTime(e.createdAt) + '</div></div>' +
+            '<div class="' + (e.type === 'in' ? 'amt-in' : 'amt-out') + '">' +
+            (e.type === 'in' ? '+' : '−') + money(e.amount) + '</div></div>';
+        }).join('');
+      }
+    }
+    function openAccountModal() {
+      if (!$('accountModal')) return;
+      $('accountModal').classList.add('open');
+      setTimeout(function () { $('accountNameInput').focus(); }, 50);
+    }
+    function closeAccountModal() {
+      if (!$('accountModal')) return;
+      $('accountModal').classList.remove('open');
+      $('accountNameInput').value = '';
+      $('accountEmojiInput').value = '';
+    }
+    on('addAccountBtn', 'click', openAccountModal);
+    on('bannerAddBtn', 'click', openAccountModal);
+    on('cancelAddAccountBtn', 'click', closeAccountModal);
+    on('accountModal', 'click', function (ev) {
+      if (ev.target === $('accountModal')) closeAccountModal();
+    });
+    on('confirmAddAccountBtn', 'click', function () {
+      var name = $('accountNameInput').value.trim();
+      if (!name) { toast('請輸入帳號名稱'); $('accountNameInput').focus(); return; }
+      var acc = {
+        id: uid(), name: name,
+        emoji: $('accountEmojiInput').value.trim() || '🍵',
+        ledger: [], createdAt: Date.now()
+      };
+      state.accounts.push(acc);
+      state.primaryAccountId = acc.id;
+      save(); closeAccountModal();
+      renderPrimary(); renderVault();
+      switchTab('view-vault');
+      toast('帳號「' + name + '」已建立並設為主帳號');
+    });
+    document.querySelectorAll('[data-quick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cur = Number($('ledgerAmountInput').value) || 0;
+        $('ledgerAmountInput').value = cur + Number(btn.getAttribute('data-quick'));
+      });
+    });
+    function addLedger(type) {
+      var acc = primaryAccount();
+      if (!acc) { toast('請先新增並選擇主帳號'); openAccountModal(); return; }
+      var amount = Math.round(Number($('ledgerAmountInput').value));
+      if (!amount || amount <= 0) { toast('請輸入正確金額'); $('ledgerAmountInput').focus(); return; }
+      var note = $('ledgerNoteInput').value.trim() || (type === 'in' ? '存入' : '支出');
+      openLedgerPinModal({ accountId: acc.id, type: type, amount: amount, note: note });
+    }
+    on('depositBtn', 'click', function () { addLedger('in'); });
+    on('withdrawBtn', 'click', function () { addLedger('out'); });
+
+    /* ---------- Admin ---------- */
+    function renderAdmin() {
+      if (!$('adminLockBox') || !$('adminContent')) return;
+      $('adminLockBox').style.display = adminUnlocked ? 'none' : 'block';
+      $('adminContent').style.display = adminUnlocked ? 'block' : 'none';
+      if (!adminUnlocked) return;
+      var list = $('adminTeaList');
+      if (!state.teas.length) {
+        list.innerHTML = '<p class="muted">目前沒有茶品，用上方表單新增。</p>';
+        return;
+      }
+      list.innerHTML = state.teas.map(function (tea) {
+        return '<div class="ledger-card">' +
+          '<div><span class="tea-tag">' + esc(tea.category || '茶品') + '</span>' +
+          '<div style="font-weight:900">' + esc(tea.name) + '</div>' +
+          '<div class="muted">' + money(tea.price) + '</div></div>' +
+          '<div class="gap-row">' +
+          '<button type="button" class="btn btn-soft-tea" data-tea-edit="' + esc(tea.id) + '">編輯</button>' +
+          '<button type="button" class="btn btn-soft-danger" data-tea-delete="' + esc(tea.id) + '">刪除</button>' +
+          '</div></div>';
+      }).join('');
+      list.querySelectorAll('[data-tea-edit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tea = state.teas.find(function (t) { return t.id === btn.getAttribute('data-tea-edit'); });
+          if (!tea) return;
+          $('teaEditId').value = tea.id;
+          $('teaNameInput').value = tea.name;
+          $('teaCategoryInput').value = tea.category || '';
+          $('teaPriceInput').value = tea.price;
+          $('saveTeaBtn').textContent = '儲存修改';
+          toast('正在編輯「' + tea.name + '」');
+          $('teaNameInput').focus();
+        });
+      });
+      list.querySelectorAll('[data-tea-delete]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-tea-delete');
+          var tea = state.teas.find(function (t) { return t.id === id; });
+          askConfirm('確定刪除茶品「' + (tea ? tea.name : '') + '」嗎？', function () {
+            state.teas = state.teas.filter(function (t) { return t.id !== id; });
+            delete cart[id];
+            save(); renderMenu(); renderCart(); renderAdmin();
+            toast('茶品已刪除');
+          });
+        });
+      });
+    }
+    function clearTeaForm() {
+      $('teaEditId').value = '';
+      $('teaNameInput').value = '';
+      $('teaCategoryInput').value = '';
+      $('teaPriceInput').value = '';
+      $('saveTeaBtn').textContent = '儲存茶品';
+    }
+    on('adminUnlockBtn', 'click', function () {
+      if ($('adminPinInput').value === state.pin) {
+        adminUnlocked = true;
+        $('adminPinInput').value = '';
+        renderAdmin();
+        toast('已進入莊主管理');
+      } else {
+        toast('管理密碼不正確，請再試一次');
+        $('adminPinInput').select();
+      }
+    });
+    on('adminPinInput', 'keydown', function (ev) {
+      if (ev.key === 'Enter') $('adminUnlockBtn').click();
+    });
+    on('adminLockBtn', 'click', function () {
+      adminUnlocked = false;
+      renderAdmin();
+      toast('管理已鎖定');
+    });
+    on('saveTeaBtn', 'click', function () {
+      var name = $('teaNameInput').value.trim();
+      var category = $('teaCategoryInput').value.trim() || '茶品';
+      var price = Math.round(Number($('teaPriceInput').value));
+      if (!name) { toast('請輸入茶品名稱'); $('teaNameInput').focus(); return; }
+      if (isNaN(price) || price < 0) { toast('請輸入正確價格'); $('teaPriceInput').focus(); return; }
+      var editId = $('teaEditId').value;
+      if (editId) {
+        var tea = state.teas.find(function (t) { return t.id === editId; });
+        if (tea) { tea.name = name; tea.category = category; tea.price = price; }
+        toast('茶品「' + name + '」已更新');
+      } else {
+        state.teas.push({ id: uid(), name: name, category: category, price: price });
+        toast('茶品「' + name + '」已新增');
+      }
+      clearTeaForm();
+      save(); renderMenu(); renderCart(); renderAdmin();
+    });
+    on('cancelTeaEditBtn', 'click', function () {
+      clearTeaForm();
+      toast('已取消編輯');
+    });
+    on('changePinBtn', 'click', function () {
+      var pin = $('newPinInput').value.trim();
+      if (pin.length < 4) { toast('新管理密碼至少要 4 碼'); $('newPinInput').focus(); return; }
+      state.pin = pin;
+      $('newPinInput').value = '';
+      save();
+      toast('管理密碼已修改');
+    });
+    on('resetAllBtn', 'click', function () {
+      askConfirm('確定清除全部資料嗎？所有已登入裝置的金庫、叫號與茶品都會回到預設，無法復原。', function () {
+        state = defaultState();
+        state.accountName = sync.accountName;
+        ensureVaultAccount();
+        cart = {};
+        adminUnlocked = false;
+        closeLedgerPinModal();
+        save();
+        clearTeaForm();
+        renderAll();
+        switchTab('view-order');
+        toast('全部資料已清除，回到預設狀態');
+      });
+    });
+
+    /* ---------- Confirm sheet ---------- */
+    on('confirmYesBtn', 'click', function () {
+      $('confirmSheet').classList.remove('open');
+      var cb = confirmCallback;
+      confirmCallback = null;
+      if (cb) cb();
+    });
+    on('confirmNoBtn', 'click', function () {
+      $('confirmSheet').classList.remove('open');
+      confirmCallback = null;
+      toast('已取消');
+    });
+
+    /* ---------- Init ---------- */
+    function renderAll() {
+      renderPrimary();
+      renderMenu();
+      renderCart();
+      renderQueue();
+      renderVault();
+      renderAdmin();
+    }
+    on('ledgerPinConfirmBtn', 'click', confirmLedgerWithPin);
+    on('ledgerPinCancelBtn', 'click', function () {
+      closeLedgerPinModal();
+      toast('已取消');
+    });
+    on('ledgerPinInput', 'keydown', function (ev) {
+      if (ev.key === 'Enter') confirmLedgerWithPin();
+      if (ev.key === 'Escape') closeLedgerPinModal();
+    });
+    on('syncLoginBtn', 'click', function () { loginSync('login'); });
+    on('syncCreateBtn', 'click', function () { loginSync('create'); });
+    on('syncLogoutBtn', 'click', logoutSync);
+    on('syncAccountPasswordInput', 'keydown', function (ev) {
+      if (ev.key === 'Enter') loginSync('login');
+    });
+    renderAll();
+    autoLoginSync();
+  })();
+  </script>
+</body>
+</html>

@@ -849,7 +849,7 @@
   <div class="sync-overlay" id="syncLoginOverlay">
     <div class="sync-card" role="dialog" aria-modal="true" aria-labelledby="syncLoginTitle">
       <h2 id="syncLoginTitle">🍵 好茶茶莊主系統</h2>
-      <p class="sync-lead">先登入同步主帳號。不同手機、平板或電腦只要輸入<strong>同一個主帳號名稱和密碼</strong>，餐點、叫號、金庫與後台更新就會自動同步。</p>
+      <p class="sync-lead">請輸入<strong>相同的主帳號名稱和相同的主帳號密碼</strong>，才會共用同一份茶莊資料。帳號名稱或密碼只要一個不同，就進不了同一份資料，也看不到別人的資料。</p>
       <label class="label" for="syncAccountNameInput">主帳號名稱</label>
       <input class="input" id="syncAccountNameInput" type="text" autocomplete="username" placeholder="例如：好茶茶莊" maxlength="40" />
       <div style="height:12px"></div>
@@ -857,29 +857,16 @@
       <input class="input" id="syncAccountPasswordInput" type="password" autocomplete="current-password" placeholder="至少 6 碼" />
       <label class="remember-row"><input id="syncRememberInput" type="checkbox" checked /> 在這台裝置保持登入</label>
       <p class="sync-error" id="syncLoginError"></p>
-      <p class="muted" id="syncLoginStatus">第一次使用請建立新主帳號；其他裝置再用同一個名稱和密碼登入。</p>
+      <p class="muted" id="syncLoginStatus">第一次使用請建立新主帳號；其他裝置和管理員介面都要用相同的名稱和密碼登入。</p>
       <div class="sync-actions">
         <button type="button" class="btn btn-tea" id="syncLoginBtn">登入同步</button>
         <button type="button" class="btn btn-gold" id="syncCreateBtn">建立新主帳號</button>
       </div>
-      <div class="sync-note">主帳號密碼請記好，忘記後無法找回。管理密碼是另一組密碼，用來進入莊主管理，以及確認金庫存入與支出。</div>
+      <div class="sync-note">主帳號密碼請記好，忘記後無法找回。一般使用者介面沒有金庫和莊主管理；管理功能在另外的管理員網站。</div>
     </div>
   </div>
 
-  <div id="ledgerPinModal" style="position:fixed;inset:0;z-index:20000;background:rgba(20,51,27,0.72);display:none;align-items:center;justify-content:center;padding:20px">
-    <div style="background:#ffffff;border-radius:24px;padding:32px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 42px rgba(0,0,0,0.35)">
-      <div style="font-size:2.6rem;line-height:1">🔐</div>
-      <h1 id="ledgerPinTitle" style="margin:12px 0 6px;font-size:1.5rem;font-weight:900;color:#14331b">需要管理密碼</h1>
-      <p id="ledgerPinText" style="margin:0 0 18px;color:#5c6b5e;font-weight:700">請輸入管理密碼後再確認。</p>
-      <input id="ledgerPinInput" type="password" inputmode="numeric" placeholder="管理密碼" maxlength="12" autocomplete="current-password" style="width:100%;min-height:56px;padding:12px 14px;border-radius:14px;border:1.5px solid #ddd3c0;background:#fbf8f2;font-size:1.1rem;font-weight:700;text-align:center;outline:none;box-sizing:border-box" />
-      <p id="ledgerPinError" style="display:none;margin:10px 0 0;color:#b53434;font-weight:800">密碼不正確，請再試一次</p>
-      <div style="display:flex;gap:12px;margin-top:16px">
-        <button type="button" id="ledgerPinCancelBtn" style="flex:1;min-height:56px;border:1.5px solid #ddd3c0;border-radius:14px;background:#ffffff;color:#14331b;font-size:1.05rem;font-weight:900;cursor:pointer">取消</button>
-        <button type="button" id="ledgerPinConfirmBtn" style="flex:1;min-height:56px;border:none;border-radius:14px;background:linear-gradient(135deg,#255430,#14331b);color:#ffffff;font-size:1.05rem;font-weight:900;cursor:pointer">確認</button>
-      </div>
-    </div>
-  </div>
-  <!-- Top Header & Four Navigation Tabs -->
+
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-group">
@@ -894,7 +881,7 @@
         </div>
         <div>
           <h1 class="brand-title">好茶茶莊主系統</h1>
-          <p class="brand-sub">多裝置同步・茶品點單・叫號取號・獨立金庫</p>
+          <p class="brand-sub">一般使用者介面・茶品點單・叫號取號</p>
         </div>
       </div>
 
@@ -910,12 +897,6 @@
         <button type="button" class="tab-btn" data-tab="view-queue">
           <span>📺 叫號螢幕</span>
         </button>
-        <button type="button" class="tab-btn" data-tab="view-vault">
-          <span>💰 茶莊金庫</span>
-        </button>
-        <button type="button" class="tab-btn" data-tab="view-admin">
-          <span>🔐 莊主管理</span>
-        </button>
       </nav>
     </div>
   </header>
@@ -929,8 +910,6 @@
       </div>
       <div class="gap-row" style="flex-wrap:wrap;justify-content:flex-end">
         <span class="sync-status" id="syncStatus">尚未登入同步主帳號</span>
-        <button type="button" class="btn btn-soft-tea" id="bannerSwitchBtn">金庫帳號</button>
-        <button type="button" class="btn btn-gold" id="bannerAddBtn">＋ 新增金庫帳號</button>
         <button type="button" class="btn btn-outline" id="syncLogoutBtn">登出同步</button>
       </div>
     </div>
@@ -938,9 +917,8 @@
     <div class="account-notice-box" id="noAccountNotice">
       <div>
         <div style="font-weight:900;font-size:1.05rem">尚未設定金庫帳號</div>
-        <div class="muted">先到茶莊金庫新增一個帳號，點單收入就會自動記入該帳號，並同步到其他裝置。</div>
+        <div class="muted">請管理員先在管理員介面設定金庫帳號，點單收入才會自動記入金庫。</div>
       </div>
-      <button type="button" class="btn btn-tea" id="noticeGoVaultBtn">前往金庫新增</button>
     </div>
 
     <!-- Tab 1: POS Ordering -->
@@ -977,8 +955,6 @@
           <div class="board-num" id="boardNum">—</div>
           <div class="muted" id="boardSub">尚無叫號</div>
           <div class="gap-row" style="justify-content:center;margin-top:18px">
-            <button type="button" class="btn btn-gold" id="callNextBtn">📣 叫下一號（管理員）</button>
-            <button type="button" class="btn btn-soft-tea" id="completeCurrentBtn">完成目前號碼（管理員）</button>
           </div>
         </div>
         <div class="card">
@@ -993,132 +969,13 @@
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">📋 叫號清單</h2>
-          <button type="button" class="btn btn-soft-danger" id="clearDoneBtn">清除已完成</button>
         </div>
         <div id="queueList"></div>
       </div>
     </section>
 
-    <!-- Tab 3: Vault -->
-    <section class="page-panel" id="view-vault">
-      <div class="vault-banner">
-        <div>
-          <div style="font-weight:800;opacity:.92" id="vaultAccountLabel">同步金庫</div>
-          <div class="vault-balance" id="vaultBalance">NT$ 0</div>
-          <div class="vault-pills">
-            <span class="vault-pill" id="vaultInPill">總收入 NT$ 0</span>
-            <span class="vault-pill" id="vaultOutPill">總支出 NT$ 0</span>
-            <span class="vault-pill" id="vaultCountPill">交易 0 筆</span>
-          </div>
-        </div>
-        <button type="button" class="plus-btn" id="addAccountBtn" aria-label="新增帳號">＋<span style="font-size:1rem">新增帳號</span></button>
-      </div>
 
-      <div class="card" style="margin-bottom:20px">
-        <div class="card-head">
-          <h2 class="card-title">👥 帳號清單</h2>
-          <span class="muted">點卡片設為目前金庫帳號</span>
-        </div>
-        <div class="account-grid" id="accountGrid"></div>
-      </div>
-
-      <div class="grid-two">
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">💵 存入 / 支出</h2></div>
-          <label class="label" for="ledgerAmountInput">金額（NT$）</label>
-          <input class="input" id="ledgerAmountInput" type="number" inputmode="numeric" min="1" step="1" placeholder="例如：500" />
-          <div class="quick-grid">
-            <button type="button" class="quick-btn quick-in" data-quick="100">+100</button>
-            <button type="button" class="quick-btn quick-in" data-quick="500">+500</button>
-            <button type="button" class="quick-btn quick-in" data-quick="1000">+1000</button>
-          </div>
-          <label class="label" for="ledgerNoteInput">備註（可留空）</label>
-          <input class="input" id="ledgerNoteInput" type="text" placeholder="例如：賣茶收入、進貨" maxlength="60" />
-          <div style="height:14px"></div>
-          <div class="gap-row">
-            <button type="button" class="btn btn-tea" id="depositBtn" style="flex:1">存入</button>
-            <button type="button" class="btn btn-danger" id="withdrawBtn" style="flex:1">支出</button>
-          </div>
-          <p class="muted" style="margin:10px 0 0">金額會記在目前金庫帳號底下並同步到其他裝置。存入與支出需要輸入管理密碼。</p>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">🧾 交易紀錄</h2></div>
-          <div id="ledgerList"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 4: Admin -->
-    <section class="page-panel" id="view-admin">
-      <div class="lock-box" id="adminLockBox">
-        <div class="lock-badge">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-        </div>
-        <h2 class="card-title" style="justify-content:center">莊主管理</h2>
-        <p class="muted">請輸入管理密碼。</p>
-        <label class="label" for="adminPinInput" style="text-align:left">管理密碼</label>
-        <input class="input" id="adminPinInput" type="password" inputmode="numeric" placeholder="輸入管理密碼" maxlength="12" />
-        <div style="height:14px"></div>
-        <button type="button" class="btn btn-tea btn-block" id="adminUnlockBtn">進入管理</button>
-      </div>
-
-      <div id="adminContent" style="display:none">
-        <div class="grid-two">
-          <div class="card">
-            <div class="card-head"><h2 class="card-title">🍃 新增 / 編輯茶品</h2></div>
-            <input type="hidden" id="teaEditId" />
-            <label class="label" for="teaNameInput">茶品名稱</label>
-            <input class="input" id="teaNameInput" type="text" placeholder="例如：高山烏龍" maxlength="40" />
-            <div style="height:10px"></div>
-            <label class="label" for="teaCategoryInput">分類</label>
-            <input class="input" id="teaCategoryInput" type="text" placeholder="例如：烏龍茶" maxlength="20" />
-            <div style="height:10px"></div>
-            <label class="label" for="teaPriceInput">價格（NT$）</label>
-            <input class="input" id="teaPriceInput" type="number" inputmode="numeric" min="0" step="1" placeholder="例如：120" />
-            <div style="height:14px"></div>
-            <div class="gap-row">
-              <button type="button" class="btn btn-tea" id="saveTeaBtn" style="flex:1">儲存茶品</button>
-              <button type="button" class="btn btn-outline" id="cancelTeaEditBtn">取消編輯</button>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-head"><h2 class="card-title">⚙️ 系統設定</h2></div>
-            <label class="label" for="newPinInput">修改管理密碼（至少 4 碼）</label>
-            <input class="input" id="newPinInput" type="password" inputmode="numeric" placeholder="輸入新管理密碼" maxlength="12" />
-            <div style="height:12px"></div>
-            <button type="button" class="btn btn-gold btn-block" id="changePinBtn">修改管理密碼</button>
-            <div style="height:18px"></div>
-            <button type="button" class="btn btn-outline btn-block" id="adminLockBtn">鎖定管理</button>
-            <div style="height:18px"></div>
-            <button type="button" class="btn btn-danger btn-block" id="resetAllBtn">清除全部資料</button>
-            <p class="muted" style="margin:10px 0 0">會刪除帳號、金庫、叫號與茶品，回到預設狀態，無法復原。</p>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">📜 茶品清單</h2></div>
-          <div id="adminTeaList"></div>
-        </div>
-      </div>
-    </section>
   </main>
-
-  <!-- Account modal -->
-  <div class="modal-overlay" id="accountModal">
-    <div class="modal-card">
-      <h2 class="card-title" style="justify-content:center">新增帳號</h2>
-      <p class="muted">每個帳號有自己的金庫與交易紀錄，互不干擾。</p>
-      <label class="label" for="accountNameInput" style="text-align:left">帳號名稱</label>
-      <input class="input" id="accountNameInput" type="text" placeholder="例如：阿明、店內帳" maxlength="30" />
-      <div style="height:10px"></div>
-      <label class="label" for="accountEmojiInput" style="text-align:left">圖示（可留空）</label>
-      <input class="input" id="accountEmojiInput" type="text" placeholder="例如：🍵" maxlength="4" />
-      <div style="height:16px"></div>
-      <div class="gap-row">
-        <button type="button" class="btn btn-tea" id="confirmAddAccountBtn" style="flex:1">建立並設為主帳號</button>
-        <button type="button" class="btn btn-outline" id="cancelAddAccountBtn">取消</button>
-      </div>
-    </div>
-  </div>
 
   <!-- Confirm sheet -->
   <div class="confirm-sheet" id="confirmSheet">
@@ -1135,6 +992,8 @@
   (function () {
     'use strict';
     var STORAGE_KEY = 'haocha-tea-system-v1';
+    var APP_MODE = 'user';
+    var IS_ADMIN_SITE = APP_MODE === 'admin';
 
     function uid() {
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
@@ -1253,6 +1112,7 @@
       }
     }
     function $(id) { return document.getElementById(id); }
+    function on(id, event, handler) { var el = $(id); if (el) el.addEventListener(event, handler); }
     function esc(v) {
       return String(v == null ? '' : v)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -1781,7 +1641,7 @@
       if (accountName.length < 2) { errorEl.textContent = '請輸入主帳號名稱，至少 2 個字。'; return; }
       if (password.length < 6) { errorEl.textContent = '主帳號密碼至少 6 碼，請設定一組自己記得住的密碼。'; return; }
       $('syncLoginBtn').disabled = true;
-      $('syncCreateBtn').disabled = true;
+      if ($('syncCreateBtn')) $('syncCreateBtn').disabled = true;
       updateSyncStatus(mode === 'create' ? '正在建立同步主帳號…' : '正在登入並同步資料…');
       try {
         var derived = await deriveSyncAccount(accountName, password);
@@ -1840,7 +1700,7 @@
         updateSyncStatus('同步連線失敗');
       } finally {
         $('syncLoginBtn').disabled = false;
-        $('syncCreateBtn').disabled = false;
+        if ($('syncCreateBtn')) $('syncCreateBtn').disabled = false;
       }
     }
     function logoutSync() {
@@ -1923,6 +1783,8 @@
 
     /* ---------- Tabs ---------- */
     function switchTab(tabId) {
+      var allowedTabs = IS_ADMIN_SITE ? ['view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue'];
+      if (allowedTabs.indexOf(tabId) < 0) tabId = allowedTabs[0];
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
       });
@@ -1941,16 +1803,16 @@
       $('headerPrimaryAvatar').textContent = acc ? (acc.emoji || '👤') : '👤';
       $('headerPrimaryLabel').textContent = sync.loggedIn ? ('同步主帳號：' + sync.accountName) : '同步主帳號：未登入';
       $('primaryBannerText').textContent = sync.loggedIn
-        ? sync.accountName + (acc ? '・金庫「' + acc.name + '」餘額 ' + money(accountBalance(acc)) : '・尚未設定金庫帳號')
+        ? sync.accountName + (IS_ADMIN_SITE ? (acc ? '・金庫「' + acc.name + '」餘額 ' + money(accountBalance(acc)) : '・尚未設定金庫帳號') : '・已連到同一份茶莊資料')
         : '尚未登入同步主帳號';
-      $('noAccountNotice').style.display = acc ? 'none' : 'flex';
-      $('checkoutHint').textContent = acc
+      if ($('noAccountNotice')) $('noAccountNotice').style.display = acc ? 'none' : 'flex';
+      if ($('checkoutHint')) $('checkoutHint').textContent = acc
         ? '結帳金額會記入「' + acc.name + '」金庫收入，並同步到其他裝置。'
-        : '尚未設定金庫帳號：仍可結帳取號，但不會記入金庫。';
+        : '尚未設定金庫帳號：仍可結帳取號，請管理員在管理員介面設定金庫。';
     }
-    $('headerPrimaryAccountBtn').addEventListener('click', function () { switchTab('view-vault'); });
-    $('bannerSwitchBtn').addEventListener('click', function () { switchTab('view-vault'); });
-    $('noticeGoVaultBtn').addEventListener('click', function () {
+    on('headerPrimaryAccountBtn', 'click', function () { switchTab('view-vault'); });
+    on('bannerSwitchBtn', 'click', function () { switchTab('view-vault'); });
+    on('noticeGoVaultBtn', 'click', function () {
       switchTab('view-vault');
       openAccountModal();
     });
@@ -1958,8 +1820,9 @@
     /* ---------- Menu & cart ---------- */
     function renderMenu() {
       var grid = $('menuGrid');
+      if (!grid) return;
       if (!state.teas.length) {
-        grid.innerHTML = '<p class="muted">目前沒有茶品，請到莊主管理新增。</p>';
+        grid.innerHTML = '<p class="muted">目前沒有茶品，請由管理員在管理員介面新增。</p>';
         return;
       }
       grid.innerHTML = state.teas.map(function (tea) {
@@ -1990,6 +1853,7 @@
       return cartItems().reduce(function (sum, it) { return sum + it.tea.price * it.qty; }, 0);
     }
     function renderCart() {
+      if (!$('cartList') || !$('cartTotal')) return;
       var items = cartItems();
       var list = $('cartList');
       if (!items.length) {
@@ -2023,7 +1887,7 @@
       }
       $('cartTotal').textContent = money(cartTotal());
     }
-    $('clearCartBtn').addEventListener('click', function () {
+    on('clearCartBtn', 'click', function () {
       if (!cartItems().length) { toast('購物車已經是空的'); return; }
       cart = {};
       renderCart();
@@ -2051,7 +1915,7 @@
       $('boardNum').textContent = cur ? String(cur.number).padStart(3, '0') : '—';
       $('boardSub').textContent = cur
         ? ('請 ' + (cur.name || '顧客') + ' 前來取茶' + (cur.detail ? '・' + cur.detail : ''))
-        : '尚無叫號，點「叫下一號」開始';
+        : (IS_ADMIN_SITE ? '尚無叫號，點「叫下一號」開始' : '尚無叫號，請等候管理員叫號');
       var list = $('queueList');
       if (!state.queue.length) {
         list.innerHTML = '<p class="muted">目前沒有號碼。自助取號或點單結帳後會出現在這裡。</p>';
@@ -2065,9 +1929,9 @@
           '<span class="badge ' + b[0] + '">' + b[1] + '</span>' +
           '<div class="muted">' + esc(q.name || '顧客') + (q.detail ? '・' + esc(q.detail) : '') + '・' + fmtTime(q.createdAt) + '</div></div>' +
           '<div class="gap-row">' +
-          (q.status === 'waiting' ? '<button type="button" class="btn btn-gold" data-queue-call="' + esc(q.id) + '">叫號</button>' : '') +
-          (q.status !== 'done' ? '<button type="button" class="btn btn-soft-tea" data-queue-done="' + esc(q.id) + '">完成</button>' : '') +
-          '<button type="button" class="btn btn-soft-danger" data-queue-remove="' + esc(q.id) + '">移除</button>' +
+          (IS_ADMIN_SITE && q.status === 'waiting' ? '<button type="button" class="btn btn-gold" data-queue-call="' + esc(q.id) + '">叫號</button>' : '') +
+          (IS_ADMIN_SITE && q.status !== 'done' ? '<button type="button" class="btn btn-soft-tea" data-queue-done="' + esc(q.id) + '">完成</button>' : '') +
+          (IS_ADMIN_SITE ? '<button type="button" class="btn btn-soft-danger" data-queue-remove="' + esc(q.id) + '">移除</button>' : '') +
           '</div></div>';
       }).join('');
       list.querySelectorAll('[data-queue-call]').forEach(function (btn) {
@@ -2107,24 +1971,24 @@
       save(); renderQueue();
       toast('號碼 ' + String(t.number).padStart(3, '0') + ' 已完成');
     }
-    $('callNextBtn').addEventListener('click', function () {
+    on('callNextBtn', 'click', function () {
       var next = state.queue.find(function (q) { return q.status === 'waiting'; });
       if (!next) { toast('沒有等待中的號碼'); return; }
       requireAdminPassword('叫下一號', function () { callTicket(next.id); });
     });
-    $('completeCurrentBtn').addEventListener('click', function () {
+    on('completeCurrentBtn', 'click', function () {
       var cur = currentTicket();
       if (!cur) { toast('目前沒有叫號中的號碼'); return; }
       requireAdminPassword('完成目前號碼', function () { finishTicket(cur.id); });
     });
-    $('takeTicketBtn').addEventListener('click', function () {
+    on('takeTicketBtn', 'click', function () {
       var name = $('ticketNameInput').value.trim();
       var t = addQueueTicket(name, '自助取號');
       $('ticketNameInput').value = '';
       save(); renderQueue();
       toast('取號成功，你的號碼是 ' + String(t.number).padStart(3, '0'));
     });
-    $('clearDoneBtn').addEventListener('click', function () {
+    on('clearDoneBtn', 'click', function () {
       if (!state.queue.some(function (q) { return q.status === 'done'; })) { toast('沒有已完成的號碼'); return; }
       requireAdminPassword('清除已完成號碼', function () {
         state.queue = state.queue.filter(function (q) { return q.status !== 'done'; });
@@ -2134,7 +1998,7 @@
     });
 
     /* ---------- Checkout ---------- */
-    $('checkoutBtn').addEventListener('click', function () {
+    on('checkoutBtn', 'click', function () {
       var items = cartItems();
       if (!items.length) { toast('購物車是空的，先選茶品'); return; }
       var total = cartTotal();
@@ -2160,6 +2024,7 @@
 
     /* ---------- Vault & accounts ---------- */
     function renderVault() {
+      if (!$('vaultBalance') || !$('accountGrid') || !$('ledgerList')) return;
       var acc = primaryAccount();
       $('vaultAccountLabel').textContent = acc ? ('主帳號金庫・' + acc.name) : '主帳號金庫（未設定）';
       var ledger = acc ? (acc.ledger || []) : [];
@@ -2215,21 +2080,23 @@
       }
     }
     function openAccountModal() {
+      if (!$('accountModal')) return;
       $('accountModal').classList.add('open');
       setTimeout(function () { $('accountNameInput').focus(); }, 50);
     }
     function closeAccountModal() {
+      if (!$('accountModal')) return;
       $('accountModal').classList.remove('open');
       $('accountNameInput').value = '';
       $('accountEmojiInput').value = '';
     }
-    $('addAccountBtn').addEventListener('click', openAccountModal);
-    $('bannerAddBtn').addEventListener('click', openAccountModal);
-    $('cancelAddAccountBtn').addEventListener('click', closeAccountModal);
-    $('accountModal').addEventListener('click', function (ev) {
+    on('addAccountBtn', 'click', openAccountModal);
+    on('bannerAddBtn', 'click', openAccountModal);
+    on('cancelAddAccountBtn', 'click', closeAccountModal);
+    on('accountModal', 'click', function (ev) {
       if (ev.target === $('accountModal')) closeAccountModal();
     });
-    $('confirmAddAccountBtn').addEventListener('click', function () {
+    on('confirmAddAccountBtn', 'click', function () {
       var name = $('accountNameInput').value.trim();
       if (!name) { toast('請輸入帳號名稱'); $('accountNameInput').focus(); return; }
       var acc = {
@@ -2258,11 +2125,12 @@
       var note = $('ledgerNoteInput').value.trim() || (type === 'in' ? '存入' : '支出');
       openLedgerPinModal({ accountId: acc.id, type: type, amount: amount, note: note });
     }
-    $('depositBtn').addEventListener('click', function () { addLedger('in'); });
-    $('withdrawBtn').addEventListener('click', function () { addLedger('out'); });
+    on('depositBtn', 'click', function () { addLedger('in'); });
+    on('withdrawBtn', 'click', function () { addLedger('out'); });
 
     /* ---------- Admin ---------- */
     function renderAdmin() {
+      if (!$('adminLockBox') || !$('adminContent')) return;
       $('adminLockBox').style.display = adminUnlocked ? 'none' : 'block';
       $('adminContent').style.display = adminUnlocked ? 'block' : 'none';
       if (!adminUnlocked) return;
@@ -2314,7 +2182,7 @@
       $('teaPriceInput').value = '';
       $('saveTeaBtn').textContent = '儲存茶品';
     }
-    $('adminUnlockBtn').addEventListener('click', function () {
+    on('adminUnlockBtn', 'click', function () {
       if ($('adminPinInput').value === state.pin) {
         adminUnlocked = true;
         $('adminPinInput').value = '';
@@ -2325,15 +2193,15 @@
         $('adminPinInput').select();
       }
     });
-    $('adminPinInput').addEventListener('keydown', function (ev) {
+    on('adminPinInput', 'keydown', function (ev) {
       if (ev.key === 'Enter') $('adminUnlockBtn').click();
     });
-    $('adminLockBtn').addEventListener('click', function () {
+    on('adminLockBtn', 'click', function () {
       adminUnlocked = false;
       renderAdmin();
       toast('管理已鎖定');
     });
-    $('saveTeaBtn').addEventListener('click', function () {
+    on('saveTeaBtn', 'click', function () {
       var name = $('teaNameInput').value.trim();
       var category = $('teaCategoryInput').value.trim() || '茶品';
       var price = Math.round(Number($('teaPriceInput').value));
@@ -2351,11 +2219,11 @@
       clearTeaForm();
       save(); renderMenu(); renderCart(); renderAdmin();
     });
-    $('cancelTeaEditBtn').addEventListener('click', function () {
+    on('cancelTeaEditBtn', 'click', function () {
       clearTeaForm();
       toast('已取消編輯');
     });
-    $('changePinBtn').addEventListener('click', function () {
+    on('changePinBtn', 'click', function () {
       var pin = $('newPinInput').value.trim();
       if (pin.length < 4) { toast('新管理密碼至少要 4 碼'); $('newPinInput').focus(); return; }
       state.pin = pin;
@@ -2363,7 +2231,7 @@
       save();
       toast('管理密碼已修改');
     });
-    $('resetAllBtn').addEventListener('click', function () {
+    on('resetAllBtn', 'click', function () {
       askConfirm('確定清除全部資料嗎？所有已登入裝置的金庫、叫號與茶品都會回到預設，無法復原。', function () {
         state = defaultState();
         state.accountName = sync.accountName;
@@ -2380,13 +2248,13 @@
     });
 
     /* ---------- Confirm sheet ---------- */
-    $('confirmYesBtn').addEventListener('click', function () {
+    on('confirmYesBtn', 'click', function () {
       $('confirmSheet').classList.remove('open');
       var cb = confirmCallback;
       confirmCallback = null;
       if (cb) cb();
     });
-    $('confirmNoBtn').addEventListener('click', function () {
+    on('confirmNoBtn', 'click', function () {
       $('confirmSheet').classList.remove('open');
       confirmCallback = null;
       toast('已取消');
@@ -2401,19 +2269,19 @@
       renderVault();
       renderAdmin();
     }
-    $('ledgerPinConfirmBtn').addEventListener('click', confirmLedgerWithPin);
-    $('ledgerPinCancelBtn').addEventListener('click', function () {
+    on('ledgerPinConfirmBtn', 'click', confirmLedgerWithPin);
+    on('ledgerPinCancelBtn', 'click', function () {
       closeLedgerPinModal();
       toast('已取消');
     });
-    $('ledgerPinInput').addEventListener('keydown', function (ev) {
+    on('ledgerPinInput', 'keydown', function (ev) {
       if (ev.key === 'Enter') confirmLedgerWithPin();
       if (ev.key === 'Escape') closeLedgerPinModal();
     });
-    $('syncLoginBtn').addEventListener('click', function () { loginSync('login'); });
-    $('syncCreateBtn').addEventListener('click', function () { loginSync('create'); });
-    $('syncLogoutBtn').addEventListener('click', logoutSync);
-    $('syncAccountPasswordInput').addEventListener('keydown', function (ev) {
+    on('syncLoginBtn', 'click', function () { loginSync('login'); });
+    on('syncCreateBtn', 'click', function () { loginSync('create'); });
+    on('syncLogoutBtn', 'click', logoutSync);
+    on('syncAccountPasswordInput', 'keydown', function (ev) {
       if (ev.key === 'Enter') loginSync('login');
     });
     renderAll();
