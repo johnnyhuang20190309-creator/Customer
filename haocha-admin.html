@@ -1133,6 +1133,14 @@
     </div>
   </div>
 
+  <div id="moneyNotice" style="position:fixed;inset:0;z-index:21000;background:rgba(20,51,27,0.55);display:none;align-items:center;justify-content:center;padding:20px">
+    <div style="background:#ffffff;border-radius:24px;padding:30px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 42px rgba(0,0,0,0.35)">
+      <div style="font-size:2.6rem;line-height:1">💰</div>
+      <h1 style="margin:12px 0 6px;font-size:1.5rem;font-weight:900;color:#14331b">茶莊金庫收到錢了</h1>
+      <p id="moneyNoticeText" style="margin:0 0 18px;color:#5c6b5e;font-weight:700"></p>
+      <button type="button" id="moneyNoticeOkBtn" style="width:100%;min-height:54px;border:none;border-radius:14px;background:linear-gradient(135deg,#255430,#14331b);color:#ffffff;font-size:1.05rem;font-weight:900;cursor:pointer">知道了</button>
+    </div>
+  </div>
   <div class="toast-box" id="toastBox"></div>
 
   <script>
@@ -1189,9 +1197,12 @@
     var adminUnlocked = false;
     var pendingLedger = null;
     var pendingAdminAction = null;
+    var pendingTeaVaultAction = null;
+    var TEA_VAULT_PASSWORD_HASH = 'eb65ef98f9025807e7387cdf29d607e57e0b4e9b63b13c60735ac15527e1b6ff';
     function closeLedgerPinModal() {
       pendingLedger = null;
       pendingAdminAction = null;
+      pendingTeaVaultAction = null;
       var modal = document.getElementById('ledgerPinModal');
       if (modal) modal.style.display = 'none';
       var inp = document.getElementById('ledgerPinInput');
@@ -1203,8 +1214,11 @@
       pendingLedger = pending;
       pendingAdminAction = null;
       var action = pending.type === 'in' ? '存入' : '支出';
-      document.getElementById('ledgerPinTitle').textContent = action + '需要管理密碼';
-      document.getElementById('ledgerPinText').textContent = '請輸入管理密碼，確認' + action + ' ' + money(pending.amount) + '。';
+      var teaAcc = state.accounts.find(function (a) { return a.id === pending.accountId; });
+      var isTeaVault = teaAcc && teaAcc.name === '茶莊';
+      pending.requireTeaVault = !!isTeaVault;
+      document.getElementById('ledgerPinTitle').textContent = isTeaVault ? '茶莊金庫帳號已鎖定' : action + '需要管理密碼';
+      document.getElementById('ledgerPinText').textContent = isTeaVault ? '請輸入「茶莊」金庫帳號密碼，確認' + action + ' ' + money(pending.amount) + '。' : '請輸入管理密碼，確認' + action + ' ' + money(pending.amount) + '。';
       document.getElementById('ledgerPinError').style.display = 'none';
       document.getElementById('ledgerPinInput').value = '';
       document.getElementById('ledgerPinModal').style.display = 'flex';
@@ -1220,12 +1234,44 @@
       document.getElementById('ledgerPinModal').style.display = 'flex';
       setTimeout(function () { document.getElementById('ledgerPinInput').focus(); }, 50);
     }
-    function confirmLedgerWithPin() {
+    function requireTeaVaultPassword(actionLabel, action) {
+      pendingLedger = null;
+      pendingAdminAction = null;
+      pendingTeaVaultAction = action;
+      document.getElementById('ledgerPinTitle').textContent = '茶莊金庫帳號已鎖定';
+      document.getElementById('ledgerPinText').textContent = '請輸入「茶莊」金庫帳號密碼，確認' + actionLabel + '。';
+      document.getElementById('ledgerPinError').style.display = 'none';
+      document.getElementById('ledgerPinInput').value = '';
+      document.getElementById('ledgerPinModal').style.display = 'flex';
+      setTimeout(function () { document.getElementById('ledgerPinInput').focus(); }, 50);
+    }
+    async function verifyTeaVaultPassword(value) {
+      var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('haocha-tea-vault-account:' + value));
+      var hex = Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      return hex === TEA_VAULT_PASSWORD_HASH;
+    }
+    function showMoneyNotice(amount, note) {
+      var box = document.getElementById('moneyNotice');
+      var text = document.getElementById('moneyNoticeText');
+      if (!box || !text) return;
+      text.textContent = '「茶莊」金庫帳號收到 ' + money(amount) + (note ? '・' + note : '');
+      box.style.display = 'flex';
+      toast('茶莊金庫收到 ' + money(amount));
+    }
+    async function confirmLedgerWithPin() {
       var inp = document.getElementById('ledgerPinInput');
-      if (!pendingLedger && !pendingAdminAction) { closeLedgerPinModal(); return; }
-      if (!inp || inp.value !== state.pin) {
+      if (!pendingLedger && !pendingAdminAction && !pendingTeaVaultAction) { closeLedgerPinModal(); return; }
+      var needsTea = !!pendingTeaVaultAction || !!(pendingLedger && pendingLedger.requireTeaVault);
+      var okPassword = inp && (needsTea ? await verifyTeaVaultPassword(inp.value) : inp.value === state.pin);
+      if (!okPassword) {
         document.getElementById('ledgerPinError').style.display = 'block';
         if (inp) inp.select();
+        return;
+      }
+      if (pendingTeaVaultAction) {
+        var teaAction = pendingTeaVaultAction;
+        closeLedgerPinModal();
+        teaAction();
         return;
       }
       if (pendingAdminAction) {
@@ -1697,6 +1743,9 @@
         var remoteState = normalizeState(await decryptSyncEnvelope(envelope), sync.accountName);
         if (Number(remoteState.updatedAt) <= Number(state.updatedAt || 0)) return;
         var oldPin = state.pin;
+        var oldTea = teaVaultAccount();
+        var oldTeaIds = {};
+        ((oldTea && oldTea.ledger) || []).forEach(function (e) { oldTeaIds[e.id] = true; });
         sync.applyingRemote = true;
         state = remoteState;
         sync.dirty = false;
@@ -1707,7 +1756,14 @@
         renderAll();
         sync.applyingRemote = false;
         updateSyncStatus('● 已同步其他裝置更新');
-        toast('已同步其他裝置的最新資料');
+        var newTea = teaVaultAccount();
+        var newIncome = ((newTea && newTea.ledger) || []).filter(function (e) { return e.type === 'in' && !oldTeaIds[e.id]; });
+        if (newIncome.length) {
+          var totalNew = newIncome.reduce(function (sum, e) { return sum + Number(e.amount || 0); }, 0);
+          showMoneyNotice(totalNew, newIncome[0].note || '');
+        } else {
+          toast('已同步其他裝置的最新資料');
+        }
       } catch (e) {
         sync.applyingRemote = false;
       }
@@ -1787,6 +1843,7 @@
     }
     function registerDevice() {
       if (!sync.loggedIn || !sync.deviceId) return;
+      ensureTeaVaultAccount();
       state.devices = Array.isArray(state.devices) ? state.devices : [];
       var now = Date.now();
       var found = null;
@@ -1811,14 +1868,20 @@
         }).join('') : '<div>尚無裝置紀錄，重新登入後會出現。</div>') +
         '<div style="margin-top:8px;font-weight:800">金庫帳號</div><div>' + (vaults || '尚未設定') + '</div>';
     }
-    function ensureVaultAccount() {
-      if (!state.accounts.length) {
-        var acc = { id: uid(), name: sync.accountName || '好茶茶莊', emoji: '🍵', ledger: [], createdAt: Date.now() };
+    function teaVaultAccount() {
+      return (state.accounts || []).find(function (a) { return a.name === '茶莊'; }) || null;
+    }
+    function ensureTeaVaultAccount() {
+      var acc = teaVaultAccount();
+      if (!acc) {
+        acc = { id: uid(), name: '茶莊', emoji: '🍵', ledger: [], createdAt: Date.now() };
         state.accounts.push(acc);
-        state.primaryAccountId = acc.id;
-      } else if (!primaryAccount()) {
-        state.primaryAccountId = state.accounts[0].id;
       }
+      if (!primaryAccount()) state.primaryAccountId = acc.id;
+      return acc;
+    }
+    function ensureVaultAccount() {
+      ensureTeaVaultAccount();
     }
     function showSyncLogin(message) {
       var overlay = $('syncLoginOverlay');
@@ -2011,7 +2074,7 @@
         : '尚未登入同步主帳號';
       if ($('noAccountNotice')) $('noAccountNotice').style.display = acc ? 'none' : 'flex';
       if ($('checkoutHint')) $('checkoutHint').textContent = acc
-        ? '結帳金額會記入「' + acc.name + '」金庫收入，並同步到其他裝置。'
+        ? '結帳金額會自動轉入「茶莊」金庫帳號，並同步到其他裝置。'
         : '尚未設定金庫帳號：仍可結帳取號，但不會記入金庫。';
     }
     on('headerPrimaryAccountBtn', 'click', function () { switchTab('view-vault'); });
@@ -2209,7 +2272,7 @@
       var detail = items.map(function (it) { return it.tea.name + '×' + it.qty; }).join('、');
       var name = $('customerNameInput').value.trim();
       var ticket = addQueueTicket(name, detail + '・' + money(total));
-      var acc = primaryAccount();
+      var acc = ensureTeaVaultAccount();
       if (acc && total > 0) {
         acc.ledger = acc.ledger || [];
         acc.ledger.unshift({
@@ -2222,7 +2285,7 @@
       $('customerNameInput').value = '';
       save();
       renderCart(); renderQueue(); renderPrimary(); renderVault();
-      toast('結帳完成！號碼 ' + String(ticket.number).padStart(3, '0') + '，共 ' + money(total));
+      toast('結帳完成！號碼 ' + String(ticket.number).padStart(3, '0') + '，共 ' + money(total) + '，已轉入「茶莊」金庫');
       switchTab('view-queue');
     });
 
@@ -2256,7 +2319,17 @@
         }).join('');
         grid.querySelectorAll('[data-account]').forEach(function (card) {
           function choose() { if (!IS_ADMIN_SITE) { toast('一般使用者介面只能查看金庫，不能管理錢'); return; }
-            state.primaryAccountId = card.getAttribute('data-account');
+            var targetId = card.getAttribute('data-account');
+            var target = state.accounts.find(function (a) { return a.id === targetId; });
+            if (target && target.name === '茶莊' && target.id !== state.primaryAccountId) {
+              requireTeaVaultPassword('開啟茶莊金庫帳號', function () {
+                state.primaryAccountId = targetId;
+                save(); renderPrimary(); renderVault();
+                toast('已開啟「茶莊」金庫帳號');
+              });
+              return;
+            }
+            state.primaryAccountId = targetId;
             save(); renderPrimary(); renderVault();
             var a = primaryAccount();
             toast('主帳號已切換為「' + (a ? a.name : '') + '」');
@@ -2475,6 +2548,8 @@
       renderAdmin();
     }
     on('ledgerPinConfirmBtn', 'click', confirmLedgerWithPin);
+    var moneyOk = $('moneyNoticeOkBtn');
+    if (moneyOk) moneyOk.addEventListener('click', function () { $('moneyNotice').style.display = 'none'; });
     on('ledgerPinCancelBtn', 'click', function () {
       closeLedgerPinModal();
       toast('已取消');
