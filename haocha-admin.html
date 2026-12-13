@@ -1033,6 +1033,11 @@
       </div>
 
       <div id="adminContent" style="display:none">
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-head"><h2 class="card-title">👥 我的主帳號與已登入裝置</h2></div>
+          <div id="loggedDevicesBox" class="muted">登入後會顯示這個主帳號的已登入裝置。</div>
+          <p class="muted" style="margin:10px 0 0">只顯示你自己主帳號的裝置與金庫帳號，不顯示任何密碼；其他主帳號的資料看不到。</p>
+        </div>
         <div class="grid-two">
           <div class="card">
             <div class="card-head"><h2 class="card-title">🍃 新增 / 編輯茶品</h2></div>
@@ -1128,6 +1133,7 @@
           { id: uid(), name: '冷泡茶', category: '冷泡', price: 60 }
         ],
         queue: [],
+        devices: [],
         nextNumber: 1,
         currentQueueId: null
       };
@@ -1322,6 +1328,7 @@
       s.accounts = Array.isArray(s.accounts) ? s.accounts : [];
       s.teas = Array.isArray(s.teas) ? s.teas : base.teas;
       s.queue = Array.isArray(s.queue) ? s.queue : [];
+      s.devices = Array.isArray(s.devices) ? s.devices : [];
       s.nextNumber = Number(s.nextNumber) > 0 ? Number(s.nextNumber) : 1;
       s.currentQueueId = s.currentQueueId || null;
       return s;
@@ -1726,6 +1733,38 @@
       }
       sync.publishing = false;
     }
+    function deviceLabel() {
+      var ua = navigator.userAgent || '';
+      var os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iPhone/iPad' : /Windows/i.test(ua) ? 'Windows' : /Macintosh|Mac OS/i.test(ua) ? 'Mac' : '裝置';
+      var site = /haocha-admin\.html/i.test(location.pathname) ? '管理員網站' : '一般使用者網站';
+      return os + '・' + site;
+    }
+    function registerDevice() {
+      if (!sync.loggedIn || !sync.deviceId) return;
+      state.devices = Array.isArray(state.devices) ? state.devices : [];
+      var now = Date.now();
+      var found = null;
+      state.devices.forEach(function (d) { if (d.id === sync.deviceId) found = d; });
+      if (found) { found.label = deviceLabel(); found.lastSeen = now; }
+      else state.devices.push({ id: sync.deviceId, label: deviceLabel(), firstSeen: now, lastSeen: now });
+      state.devices = state.devices.slice(-30);
+      save();
+    }
+    function renderLoggedDevices() {
+      var box = $('loggedDevicesBox');
+      if (!box) return;
+      if (!sync.loggedIn) { box.textContent = '尚未登入主帳號。'; return; }
+      var devices = (state.devices || []).slice().sort(function (a, b) { return (b.lastSeen || 0) - (a.lastSeen || 0); });
+      var vaults = (state.accounts || []).map(function (a) {
+        return esc(a.emoji || '🍵') + ' ' + esc(a.name) + '：' + money(accountBalance(a)) + (a.id === state.primaryAccountId ? '（目前金庫）' : '');
+      }).join('<br>');
+      box.innerHTML = '<div style="font-weight:900;color:var(--tea-dark)">主帳號：' + esc(sync.accountName) + '</div>' +
+        '<div style="margin-top:8px;font-weight:800">已登入裝置（' + devices.length + ' 台）</div>' +
+        (devices.length ? devices.map(function (d) {
+          return '<div>• ' + esc(d.label || '裝置') + (d.id === sync.deviceId ? '（這台）' : '') + '・最後登入 ' + fmtTime(d.lastSeen) + '</div>';
+        }).join('') : '<div>尚無裝置紀錄，重新登入後會出現。</div>') +
+        '<div style="margin-top:8px;font-weight:800">金庫帳號</div><div>' + (vaults || '尚未設定') + '</div>';
+    }
     function ensureVaultAccount() {
       if (!state.accounts.length) {
         var acc = { id: uid(), name: sync.accountName || '好茶茶莊', emoji: '🍵', ledger: [], createdAt: Date.now() };
@@ -1791,6 +1830,7 @@
           sync.dirty = false;
         }
         sync.loggedIn = true;
+        registerDevice();
         saveSyncSession(remember);
         $('syncAccountPasswordInput').value = '';
         hideSyncLogin();
@@ -1846,6 +1886,7 @@
         if (cached) {
           state = normalizeState(cached, sync.accountName);
           sync.loggedIn = true;
+          registerDevice();
           hideSyncLogin();
           renderAll();
           updateSyncStatus('● 正在同步最新資料…');
@@ -1871,6 +1912,7 @@
           state = normalizeState(await decryptSyncEnvelope(envelope), sync.accountName);
           sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, Number(remoteEvent.created_at) || 0);
           sync.loggedIn = true;
+          registerDevice();
           hideSyncLogin();
           cacheSyncState();
           renderAll();
@@ -2247,6 +2289,7 @@
       $('adminLockBox').style.display = adminUnlocked ? 'none' : 'block';
       $('adminContent').style.display = adminUnlocked ? 'block' : 'none';
       if (!adminUnlocked) return;
+      renderLoggedDevices();
       var list = $('adminTeaList');
       if (!state.teas.length) {
         list.innerHTML = '<p class="muted">目前沒有茶品，用上方表單新增。</p>';
