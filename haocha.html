@@ -862,7 +862,7 @@
         <button type="button" class="btn btn-tea" id="syncLoginBtn">登入同步</button>
         <button type="button" class="btn btn-gold" id="syncCreateBtn">建立新主帳號</button>
       </div>
-      <div class="sync-note">主帳號密碼請記好，忘記後無法找回。一般使用者介面沒有金庫和莊主管理；管理功能在另外的管理員網站。</div>
+      <div class="sync-note">主帳號密碼請記好，忘記後無法找回。茶莊金庫在這個網站只能查看，不能存入、支出或管理錢；管理金庫請到管理員網站。</div>
     </div>
   </div>
 
@@ -1081,6 +1081,7 @@
         ],
         queue: [],
         devices: [],
+        adminDeviceId: '',
         nextNumber: 1,
         currentQueueId: null
       };
@@ -1276,6 +1277,7 @@
       s.teas = Array.isArray(s.teas) ? s.teas : base.teas;
       s.queue = Array.isArray(s.queue) ? s.queue : [];
       s.devices = Array.isArray(s.devices) ? s.devices : [];
+      s.adminDeviceId = typeof s.adminDeviceId === 'string' ? s.adminDeviceId : '';
       s.nextNumber = Number(s.nextNumber) > 0 ? Number(s.nextNumber) : 1;
       s.currentQueueId = s.currentQueueId || null;
       return s;
@@ -1683,8 +1685,23 @@
     function deviceLabel() {
       var ua = navigator.userAgent || '';
       var os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iPhone/iPad' : /Windows/i.test(ua) ? 'Windows' : /Macintosh|Mac OS/i.test(ua) ? 'Mac' : '裝置';
-      var site = /haocha-admin\.html/i.test(location.pathname) ? '管理員網站' : '一般使用者網站';
+      var site = isAdminSite() ? '管理員網站' : '一般使用者網站';
       return os + '・' + site;
+    }
+    function isAdminSite() { return /haocha-admin\.html/i.test(location.pathname); }
+    function checkAdminDeviceBinding() {
+      if (!isAdminSite()) return true;
+      if (!state.adminDeviceId) {
+        state.adminDeviceId = sync.deviceId;
+        save();
+        return true;
+      }
+      if (state.adminDeviceId === sync.deviceId) return true;
+      sync.loggedIn = false;
+      disconnectRelays();
+      showSyncLogin('第二個管理員網站只有綁定的那台裝置可以登入，這台裝置不能登入管理員網站。');
+      updateSyncStatus('這台裝置不能登入管理員網站');
+      return false;
     }
     function registerDevice() {
       if (!sync.loggedIn || !sync.deviceId) return;
@@ -1777,6 +1794,7 @@
           sync.dirty = false;
         }
         sync.loggedIn = true;
+        if (!checkAdminDeviceBinding()) return;
         registerDevice();
         saveSyncSession(remember);
         $('syncAccountPasswordInput').value = '';
@@ -1833,6 +1851,7 @@
         if (cached) {
           state = normalizeState(cached, sync.accountName);
           sync.loggedIn = true;
+          if (!checkAdminDeviceBinding()) return;
           registerDevice();
           hideSyncLogin();
           renderAll();
@@ -1859,6 +1878,7 @@
           state = normalizeState(await decryptSyncEnvelope(envelope), sync.accountName);
           sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, Number(remoteEvent.created_at) || 0);
           sync.loggedIn = true;
+          if (!checkAdminDeviceBinding()) return;
           registerDevice();
           hideSyncLogin();
           cacheSyncState();
