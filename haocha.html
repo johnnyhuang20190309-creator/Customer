@@ -977,8 +977,8 @@
           <div class="board-num" id="boardNum">—</div>
           <div class="muted" id="boardSub">尚無叫號</div>
           <div class="gap-row" style="justify-content:center;margin-top:18px">
-            <button type="button" class="btn btn-gold" id="callNextBtn">📣 叫下一號</button>
-            <button type="button" class="btn btn-soft-tea" id="completeCurrentBtn">完成目前號碼</button>
+            <button type="button" class="btn btn-gold" id="callNextBtn">📣 叫下一號（管理員）</button>
+            <button type="button" class="btn btn-soft-tea" id="completeCurrentBtn">完成目前號碼（管理員）</button>
           </div>
         </div>
         <div class="card">
@@ -1180,8 +1180,10 @@
     var cart = {}; // teaId -> qty
     var adminUnlocked = false;
     var pendingLedger = null;
+    var pendingAdminAction = null;
     function closeLedgerPinModal() {
       pendingLedger = null;
+      pendingAdminAction = null;
       var modal = document.getElementById('ledgerPinModal');
       if (modal) modal.style.display = 'none';
       var inp = document.getElementById('ledgerPinInput');
@@ -1191,6 +1193,7 @@
     }
     function openLedgerPinModal(pending) {
       pendingLedger = pending;
+      pendingAdminAction = null;
       var action = pending.type === 'in' ? '存入' : '支出';
       document.getElementById('ledgerPinTitle').textContent = action + '需要管理密碼';
       document.getElementById('ledgerPinText').textContent = '請輸入管理密碼，確認' + action + ' ' + money(pending.amount) + '。';
@@ -1199,12 +1202,28 @@
       document.getElementById('ledgerPinModal').style.display = 'flex';
       setTimeout(function () { document.getElementById('ledgerPinInput').focus(); }, 50);
     }
+    function requireAdminPassword(actionLabel, action) {
+      pendingLedger = null;
+      pendingAdminAction = action;
+      document.getElementById('ledgerPinTitle').textContent = actionLabel + '需要管理員密碼';
+      document.getElementById('ledgerPinText').textContent = '請輸入管理員密碼，確認' + actionLabel + '。';
+      document.getElementById('ledgerPinError').style.display = 'none';
+      document.getElementById('ledgerPinInput').value = '';
+      document.getElementById('ledgerPinModal').style.display = 'flex';
+      setTimeout(function () { document.getElementById('ledgerPinInput').focus(); }, 50);
+    }
     function confirmLedgerWithPin() {
       var inp = document.getElementById('ledgerPinInput');
-      if (!pendingLedger) { closeLedgerPinModal(); return; }
+      if (!pendingLedger && !pendingAdminAction) { closeLedgerPinModal(); return; }
       if (!inp || inp.value !== state.pin) {
         document.getElementById('ledgerPinError').style.display = 'block';
         if (inp) inp.select();
+        return;
+      }
+      if (pendingAdminAction) {
+        var adminAction = pendingAdminAction;
+        closeLedgerPinModal();
+        adminAction();
         return;
       }
       var pending = pendingLedger;
@@ -2052,18 +2071,20 @@
           '</div></div>';
       }).join('');
       list.querySelectorAll('[data-queue-call]').forEach(function (btn) {
-        btn.addEventListener('click', function () { callTicket(btn.getAttribute('data-queue-call')); });
+        btn.addEventListener('click', function () { var id = btn.getAttribute('data-queue-call'); requireAdminPassword('叫號', function () { callTicket(id); }); });
       });
       list.querySelectorAll('[data-queue-done]').forEach(function (btn) {
-        btn.addEventListener('click', function () { finishTicket(btn.getAttribute('data-queue-done')); });
+        btn.addEventListener('click', function () { var id = btn.getAttribute('data-queue-done'); requireAdminPassword('完成號碼', function () { finishTicket(id); }); });
       });
       list.querySelectorAll('[data-queue-remove]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var id = btn.getAttribute('data-queue-remove');
-          state.queue = state.queue.filter(function (q) { return q.id !== id; });
-          if (state.currentQueueId === id) state.currentQueueId = null;
-          save(); renderQueue();
-          toast('已移除該號碼');
+          requireAdminPassword('移除號碼', function () {
+            state.queue = state.queue.filter(function (q) { return q.id !== id; });
+            if (state.currentQueueId === id) state.currentQueueId = null;
+            save(); renderQueue();
+            toast('已移除該號碼');
+          });
         });
       });
     }
@@ -2089,12 +2110,12 @@
     $('callNextBtn').addEventListener('click', function () {
       var next = state.queue.find(function (q) { return q.status === 'waiting'; });
       if (!next) { toast('沒有等待中的號碼'); return; }
-      callTicket(next.id);
+      requireAdminPassword('叫下一號', function () { callTicket(next.id); });
     });
     $('completeCurrentBtn').addEventListener('click', function () {
       var cur = currentTicket();
       if (!cur) { toast('目前沒有叫號中的號碼'); return; }
-      finishTicket(cur.id);
+      requireAdminPassword('完成目前號碼', function () { finishTicket(cur.id); });
     });
     $('takeTicketBtn').addEventListener('click', function () {
       var name = $('ticketNameInput').value.trim();
@@ -2104,10 +2125,12 @@
       toast('取號成功，你的號碼是 ' + String(t.number).padStart(3, '0'));
     });
     $('clearDoneBtn').addEventListener('click', function () {
-      var before = state.queue.length;
-      state.queue = state.queue.filter(function (q) { return q.status !== 'done'; });
-      save(); renderQueue();
-      toast(before === state.queue.length ? '沒有已完成的號碼' : '已清除已完成號碼');
+      if (!state.queue.some(function (q) { return q.status === 'done'; })) { toast('沒有已完成的號碼'); return; }
+      requireAdminPassword('清除已完成號碼', function () {
+        state.queue = state.queue.filter(function (q) { return q.status !== 'done'; });
+        save(); renderQueue();
+        toast('已清除已完成號碼');
+      });
     });
 
     /* ---------- Checkout ---------- */
