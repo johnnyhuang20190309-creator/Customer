@@ -1885,7 +1885,7 @@
 
     /* ---------- Tabs ---------- */
     function switchTab(tabId) {
-      var allowedTabs = IS_ADMIN_SITE ? ['view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue', 'view-vault'];
+      var allowedTabs = IS_ADMIN_SITE ? ['view-order', 'view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue', 'view-vault'];
       if (allowedTabs.indexOf(tabId) < 0) tabId = allowedTabs[0];
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);

@@ -893,7 +893,7 @@
         </div>
         <div>
           <h1 class="brand-title">好茶茶莊管理員介面</h1>
-          <p class="brand-sub">管理員介面・叫號管理・茶莊金庫・莊主管理</p>
+          <p class="brand-sub">管理員介面・茶品菜單・叫號管理・茶莊金庫・莊主管理</p>
         </div>
       </div>
 
@@ -903,6 +903,9 @@
       </button>
 
       <nav class="tab-nav" aria-label="主系統分頁">
+        <button type="button" class="tab-btn" data-tab="view-order">
+          <span>🍵 茶莊點單</span>
+        </button>
         <button type="button" class="tab-btn active" data-tab="view-queue">
           <span>📺 叫號螢幕</span>
         </button>
@@ -939,7 +942,33 @@
       <button type="button" class="btn btn-tea" id="noticeGoVaultBtn">前往金庫新增</button>
     </div>
 
-    <!-- Queue management -->
+    <!-- Tab 1: POS Ordering -->
+    <section class="page-panel" id="view-order">
+      <div class="grid-pos">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🍵 茶品菜單</h2>
+            <span class="muted">點「加入」放進購物車</span>
+          </div>
+          <div class="menu-grid" id="menuGrid"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🧺 購物車</h2>
+            <button type="button" class="btn btn-soft-danger" id="clearCartBtn">清空</button>
+          </div>
+          <div class="cart-list" id="cartList"></div>
+          <div class="total-banner"><span>總金額</span><span id="cartTotal">NT$ 0</span></div>
+          <label class="label" for="customerNameInput">顧客稱呼（可留空）</label>
+          <input class="input" id="customerNameInput" type="text" placeholder="例如：王先生" maxlength="30" />
+          <div style="height:12px"></div>
+          <button type="button" class="btn btn-tea btn-block" id="checkoutBtn">結帳並取號</button>
+          <p class="muted" id="checkoutHint" style="margin:10px 0 0"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Queue -->
     <section class="page-panel active" id="view-queue">
       <div class="grid-queue">
         <div class="board-hero">
@@ -1938,7 +1967,7 @@
 
     /* ---------- Tabs ---------- */
     function switchTab(tabId) {
-      var allowedTabs = IS_ADMIN_SITE ? ['view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue', 'view-vault'];
+      var allowedTabs = IS_ADMIN_SITE ? ['view-order', 'view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue', 'view-vault'];
       if (allowedTabs.indexOf(tabId) < 0) tabId = allowedTabs[0];
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
