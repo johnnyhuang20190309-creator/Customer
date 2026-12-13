@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>好茶茶莊主系統</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --surface: #ffffff;
+      --surface-alt: #fbf8f2;
+      --ink: #1d291f;
+      --muted: #5c6b5e;
+      --tea-dark: #14331b;
+      --tea: #255430;
+      --tea-mid: #377044;
+      --tea-soft: #e3f0e6;
+      --gold: #b8792e;
+      --gold-dark: #8c591d;
+      --gold-soft: #fcf3e3;
+      --danger: #b53434;
+      --danger-soft: #fdeaea;
+      --border: #ddd3c0;
+      --shadow: 0 8px 24px rgba(20, 51, 27, 0.08);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Top Header & Navigation */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: linear-gradient(135deg, var(--tea-dark) 0%, var(--tea) 100%);
+      color: #ffffff;
+      padding: 14px 18px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.38rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .primary-account-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary-account-pill:active {
+      transform: scale(0.97);
+    }
+
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 8px;
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    @media (min-width: 980px) {
+      .tab-nav {
+        width: auto;
+        flex: 1;
+        max-width: 720px;
+        margin-top: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .tab-nav {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .tab-btn {
+      min-height: 54px;
+      padding: 10px 14px;
+      border-radius: 15px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.11);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn:active {
+      transform: scale(0.97);
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--tea-dark);
+      border-color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Main Content Container */
+    .main-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 16px 104px;
+    }
+
+    /* Personal Primary Account Bar */
+    .primary-banner {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .page-panel {
+      display: none;
+    }
+
+    .page-panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.24rem;
+      font-weight: 900;
+      color: var(--tea-dark);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .grid-pos {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .grid-queue {
+      display: grid;
+      grid-template-columns: 1.18fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+      margin-bottom: 20px;
+    }
+
+    .grid-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 920px) {
+      .grid-pos,
+      .grid-queue,
+      .grid-two {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Touch-Optimized Large Buttons */
+    .btn {
+      min-height: 54px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-tea {
+      background: linear-gradient(135deg, var(--tea) 0%, var(--tea-dark) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 84, 48, 0.24);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(184, 121, 46, 0.24);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      color: var(--ink);
+    }
+
+    .btn-soft-tea {
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+      border: 1.5px solid #bdd9c4;
+    }
+
+    .btn-soft-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1.5px solid #ebbebe;
+    }
+
+    .label {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .input:focus,
+    .select:focus {
+      border-color: var(--tea);
+      background: #ffffff;
+    }
+
+    .gap-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Notice / Gate Box for Missing Primary Account */
+    .account-notice-box {
+      border: 2px dashed var(--gold);
+      background: var(--gold-soft);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Tab 1: POS Ordering */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 14px;
+    }
+
+    .tea-card {
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, var(--surface-alt) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tea-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .tea-name {
+      margin: 0 0 4px;
+      font-size: 1.14rem;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .tea-price {
+      font-size: 1.24rem;
+      font-weight: 900;
+      color: var(--gold-dark);
+    }
+
+    .cart-list {
+      border-top: 1.5px dashed var(--border);
+      border-bottom: 1.5px dashed var(--border);
+      padding: 10px 0;
+      margin: 14px 0;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .cart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0ebe0;
+    }
+
+    .cart-row:last-child {
+      border-bottom: none;
+    }
+
+    .qty-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .qty-btn:active {
+      transform: scale(0.95);
+    }
+
+    .total-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: var(--tea-soft);
+      margin-bottom: 14px;
+    }
+
+    .total-banner span:first-child {
+      font-weight: 800;
+      color: var(--tea-dark);
+      font-size: 1.06rem;
+    }
+
+    .total-banner span:last-child {
+      font-weight: 900;
+      color: var(--tea-dark);
+      font-size: 1.58rem;
+    }
+
+    /* Tab 2: Queue Display & Self-Service Ticket */
+    .board-hero {
+      background: linear-gradient(145deg, #ffffff 0%, #edf6ef 62%, #fcf4e6 100%);
+      border: 2.5px solid var(--tea);
+      border-radius: 24px;
+      padding: 28px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+
+    .board-pill {
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: var(--tea);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+    }
+
+    .board-num {
+      font-size: clamp(3.8rem, 8.5vw, 5.8rem);
+      font-weight: 900;
+      color: var(--tea-dark);
+      letter-spacing: 3px;
+      margin: 12px 0 8px;
+      line-height: 1.05;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preset-btn {
+      min-height: 52px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .preset-btn:active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+    }
+
+    .queue-card {
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .queue-card.calling {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .badge-wait {
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+    }
+
+    .badge-call {
+      background: var(--gold);
+      color: #ffffff;
+    }
+
+    .badge-done {
+      background: #e5e2db;
+      color: #5a5955;
+    }
+
+    /* Tab 3: Isolated Multi-Account Vault */
+    .plus-btn {
+      min-width: 58px;
+      height: 58px;
+      padding: 0 18px;
+      border-radius: 18px;
+      border: 2px solid #ffffff;
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+      color: #ffffff;
+      font-size: 1.85rem;
+      font-weight: 900;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(184, 121, 46, 0.34);
+      transition: transform 0.08s ease;
+    }
+
+    .plus-btn:active {
+      transform: scale(0.95);
+    }
+
+    .account-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 14px;
+    }
+
+    .account-card {
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 16px;
+      background: linear-gradient(180deg, #ffffff 0%, var(--surface-alt) 100%);
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .account-card.is-primary {
+      border-color: var(--tea);
+      background: linear-gradient(180deg, #f3faf5 0%, #ffffff 100%);
+    }
+
+    .account-card:hover {
+      border-color: var(--tea);
+      box-shadow: 0 8px 20px rgba(20, 51, 27, 0.12);
+    }
+
+    .account-card:active {
+      transform: scale(0.98);
+    }
+
+    .avatar-box {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: var(--tea-soft);
+      border: 1.5px solid #bdd9c4;
+      font-size: 1.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+
+    .vault-banner {
+      background: linear-gradient(135deg, var(--tea-dark) 0%, var(--tea) 65%, var(--tea-mid) 100%);
+      color: #ffffff;
+      border-radius: 24px;
+      padding: 24px 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 26px rgba(20, 51, 27, 0.22);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .vault-balance {
+      font-size: clamp(2.4rem, 5vw, 3.6rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      margin: 6px 0;
+      color: #fff7e6;
+    }
+
+    .vault-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .vault-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .quick-btn {
+      min-height: 54px;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .quick-btn:active {
+      transform: scale(0.96);
+    }
+
+    .quick-in {
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+      border: 1.5px solid #b9d7c0;
+    }
+
+    .quick-out {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1.5px solid #ebbebe;
+    }
+
+    .ledger-card {
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .amt-in {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--tea);
+    }
+
+    .amt-out {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--danger);
+    }
+
+    /* Tab 4: Admin Gate */
+    .lock-box {
+      max-width: 520px;
+      margin: 14px auto;
+      text-align: center;
+      padding: 28px 22px;
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .lock-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: var(--tea-soft);
+      color: var(--tea-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+    }
+
+    /* Modals, Confirm Sheet & Toast */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10005;
+      background: rgba(15, 27, 18, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: 24px;
+      border: 2px solid var(--tea);
+      max-width: 450px;
+      width: 100%;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .confirm-sheet {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10015;
+      width: min(490px, 92vw);
+      background: #1d291f;
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      display: none;
+    }
+
+    .confirm-sheet.open {
+      display: block;
+    }
+
+    .toast-box {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10030;
+      background: var(--tea-dark);
+      color: #ffffff;
+      padding: 14px 22px;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      max-width: 92vw;
+      text-align: center;
+      display: none;
+    }
+
+    .toast-box.open {
+      display: block;
+    }
+
+    @media (max-width: 740px) {
+      .order-opts-grid,
+      .admin-tea-form-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Header & Four Navigation Tabs -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1"></path>
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+            <line x1="6" y1="2" x2="6" y2="4"></line>
+            <line x1="10" y1="2" x2="10" y2="4"></line>
+            <line x1="14" y1="2" x2="14" y2="4"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">好茶茶莊主系統</h1>
+          <p class="brand-sub">個人主帳號隔離・茶品點單・叫號取號・獨立金庫</p>
+        </div>
+      </div>
+
+      <button type="button" id="headerPrimaryAccountBtn" class="primary-account-pill">
+        <span id="headerPrimaryAvatar">👤</span>
+        <span id="headerPrimaryLabel">我的主帳號：未設定</span>
+      </button>
+
+      <nav class="tab-nav" aria-label="主系統分頁">
+        <button type="button" class="tab-btn active" data-tab="view-order">
+          <span>🍵 茶莊點單</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="view-queue">
+          <span>📺 叫號螢幕</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="view-vault">
+          <span>💰 茶莊金庫</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="view-admin">
+          <span>🔐 莊主管理</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- Personal Primary Account Status & Switch Bar -->
+    <div class="primary-banner">
+      <div>
+        <div style="
