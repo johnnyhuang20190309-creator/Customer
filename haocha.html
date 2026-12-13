@@ -802,6 +802,18 @@
       display: block;
     }
 
+    .sync-overlay { position: fixed; inset: 0; z-index: 30000; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(20,51,27,.78); backdrop-filter: blur(4px); }
+    .sync-card { width: min(540px, 100%); max-height: calc(100vh - 36px); overflow: auto; background: var(--surface); border-radius: 24px; padding: 26px; box-shadow: 0 24px 70px rgba(0,0,0,.28); }
+    .sync-card h2 { margin: 0 0 8px; color: var(--tea-dark); font-size: 28px; }
+    .sync-lead { color: var(--muted); line-height: 1.65; margin: 0 0 18px; }
+    .sync-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .sync-actions button { min-height: 52px; font-size: 16px; }
+    .sync-note { background: #eef6ee; border: 1px solid #cfe3cf; color: #28502f; border-radius: 14px; padding: 12px 14px; line-height: 1.6; margin-top: 16px; font-size: 14px; }
+    .sync-status { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 13px; border-radius: 999px; background: #eef6ee; color: #28502f; font-size: 13px; font-weight: 800; }
+    .sync-error { color: #b3261e; font-weight: 800; line-height: 1.55; min-height: 24px; }
+    .remember-row { display: flex; align-items: center; gap: 8px; color: var(--muted); margin-top: 12px; }
+    .remember-row input { width: 18px; height: 18px; }
+    @media (max-width: 560px) { .sync-actions { grid-template-columns: 1fr; } .sync-card { padding: 20px; } }
     .toast-box {
       position: fixed;
       bottom: 22px;
@@ -834,6 +846,26 @@
 </head>
 <body>
   <!-- Ledger password: required before deposit / expense -->
+  <div class="sync-overlay" id="syncLoginOverlay">
+    <div class="sync-card" role="dialog" aria-modal="true" aria-labelledby="syncLoginTitle">
+      <h2 id="syncLoginTitle">🍵 好茶茶莊主系統</h2>
+      <p class="sync-lead">先登入同步主帳號。不同手機、平板或電腦只要輸入<strong>同一個主帳號名稱和密碼</strong>，餐點、叫號、金庫與後台更新就會自動同步。</p>
+      <label class="label" for="syncAccountNameInput">主帳號名稱</label>
+      <input class="input" id="syncAccountNameInput" type="text" autocomplete="username" placeholder="例如：好茶茶莊" maxlength="40" />
+      <div style="height:12px"></div>
+      <label class="label" for="syncAccountPasswordInput">主帳號密碼</label>
+      <input class="input" id="syncAccountPasswordInput" type="password" autocomplete="current-password" placeholder="至少 6 碼" />
+      <label class="remember-row"><input id="syncRememberInput" type="checkbox" checked /> 在這台裝置保持登入</label>
+      <p class="sync-error" id="syncLoginError"></p>
+      <p class="muted" id="syncLoginStatus">第一次使用請建立新主帳號；其他裝置再用同一個名稱和密碼登入。</p>
+      <div class="sync-actions">
+        <button type="button" class="btn btn-tea" id="syncLoginBtn">登入同步</button>
+        <button type="button" class="btn btn-gold" id="syncCreateBtn">建立新主帳號</button>
+      </div>
+      <div class="sync-note">主帳號密碼請記好，忘記後無法找回。管理密碼是另一組密碼，用來進入莊主管理，以及確認金庫存入與支出。</div>
+    </div>
+  </div>
+
   <div id="ledgerPinModal" style="position:fixed;inset:0;z-index:20000;background:rgba(20,51,27,0.72);display:none;align-items:center;justify-content:center;padding:20px">
     <div style="background:#ffffff;border-radius:24px;padding:32px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 42px rgba(0,0,0,0.35)">
       <div style="font-size:2.6rem;line-height:1">🔐</div>
@@ -862,7 +894,7 @@
         </div>
         <div>
           <h1 class="brand-title">好茶茶莊主系統</h1>
-          <p class="brand-sub">個人主帳號隔離・茶品點單・叫號取號・獨立金庫</p>
+          <p class="brand-sub">多裝置同步・茶品點單・叫號取號・獨立金庫</p>
         </div>
       </div>
 
@@ -892,19 +924,21 @@
     <!-- Personal Primary Account Status & Switch Bar -->
     <div class="primary-banner">
       <div>
-        <div style="font-weight:900;font-size:1.08rem;color:var(--tea-dark)">我的主帳號</div>
-        <div id="primaryBannerText" class="muted">尚未設定主帳號</div>
+        <div style="font-weight:900;font-size:1.08rem;color:var(--tea-dark)">同步主帳號</div>
+        <div id="primaryBannerText" class="muted">尚未登入同步主帳號</div>
       </div>
-      <div class="gap-row">
-        <button type="button" class="btn btn-soft-tea" id="bannerSwitchBtn">切換帳號</button>
-        <button type="button" class="btn btn-gold" id="bannerAddBtn">＋ 新增帳號</button>
+      <div class="gap-row" style="flex-wrap:wrap;justify-content:flex-end">
+        <span class="sync-status" id="syncStatus">尚未登入同步主帳號</span>
+        <button type="button" class="btn btn-soft-tea" id="bannerSwitchBtn">金庫帳號</button>
+        <button type="button" class="btn btn-gold" id="bannerAddBtn">＋ 新增金庫帳號</button>
+        <button type="button" class="btn btn-outline" id="syncLogoutBtn">登出同步</button>
       </div>
     </div>
 
     <div class="account-notice-box" id="noAccountNotice">
       <div>
-        <div style="font-weight:900;font-size:1.05rem">尚未設定主帳號</div>
-        <div class="muted">先到茶莊金庫新增一個帳號，點單收入就會自動記入該帳號，資料彼此隔離。</div>
+        <div style="font-weight:900;font-size:1.05rem">尚未設定金庫帳號</div>
+        <div class="muted">先到茶莊金庫新增一個帳號，點單收入就會自動記入該帳號，並同步到其他裝置。</div>
       </div>
       <button type="button" class="btn btn-tea" id="noticeGoVaultBtn">前往金庫新增</button>
     </div>
@@ -969,7 +1003,7 @@
     <section class="page-panel" id="view-vault">
       <div class="vault-banner">
         <div>
-          <div style="font-weight:800;opacity:.92" id="vaultAccountLabel">主帳號金庫</div>
+          <div style="font-weight:800;opacity:.92" id="vaultAccountLabel">同步金庫</div>
           <div class="vault-balance" id="vaultBalance">NT$ 0</div>
           <div class="vault-pills">
             <span class="vault-pill" id="vaultInPill">總收入 NT$ 0</span>
@@ -983,7 +1017,7 @@
       <div class="card" style="margin-bottom:20px">
         <div class="card-head">
           <h2 class="card-title">👥 帳號清單</h2>
-          <span class="muted">點卡片設為主帳號</span>
+          <span class="muted">點卡片設為目前金庫帳號</span>
         </div>
         <div class="account-grid" id="accountGrid"></div>
       </div>
@@ -1005,7 +1039,7 @@
             <button type="button" class="btn btn-tea" id="depositBtn" style="flex:1">存入</button>
             <button type="button" class="btn btn-danger" id="withdrawBtn" style="flex:1">支出</button>
           </div>
-          <p class="muted" style="margin:10px 0 0">金額會記在目前主帳號底下。存入與支出需要輸入管理密碼。</p>
+          <p class="muted" style="margin:10px 0 0">金額會記在目前金庫帳號底下並同步到其他裝置。存入與支出需要輸入管理密碼。</p>
         </div>
         <div class="card">
           <div class="card-head"><h2 class="card-title">🧾 交易紀錄</h2></div>
@@ -1107,7 +1141,9 @@
     }
     function defaultState() {
       return {
-        version: 1,
+        version: 2,
+        accountName: '',
+        updatedAt: 0,
         pin: '1234',
         primaryAccountId: null,
         accounts: [],
@@ -1129,7 +1165,7 @@
         var raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
         var s = JSON.parse(raw);
-        if (!s || s.version !== 1) return defaultState();
+        if (!s || (s.version !== 1 && s.version !== 2)) return defaultState();
         s.accounts = Array.isArray(s.accounts) ? s.accounts : [];
         s.teas = Array.isArray(s.teas) ? s.teas : [];
         s.queue = Array.isArray(s.queue) ? s.queue : [];
@@ -1140,7 +1176,7 @@
         return defaultState();
       }
     }
-    var state = loadState();
+    var state = normalizeState(loadState(), '');
     var cart = {}; // teaId -> qty
     var adminUnlocked = false;
     var pendingLedger = null;
@@ -1186,7 +1222,16 @@
     var toastTimer = null;
 
     function save() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (sync.loggedIn) {
+        if (!sync.applyingRemote) {
+          state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
+          sync.dirty = true;
+        }
+        cacheSyncState();
+        if (!sync.applyingRemote) schedulePublish();
+      } else {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
     }
     function $(id) { return document.getElementById(id); }
     function esc(v) {
@@ -1225,6 +1270,614 @@
       return d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     }
 
+    /* ---------- Multi-device sync (no account connection required) ---------- */
+    var SYNC_RELAYS = [
+      'wss://relay.damus.io',
+      'wss://nos.lol',
+      'wss://relay.nostr.band',
+      'wss://relay.primal.net',
+      'wss://purplepag.es',
+      'wss://relay.snort.social'
+    ];
+    var SYNC_D_TAG = 'haocha-tea-system/state-v2';
+    var SYNC_SESSION_KEY = 'haocha-sync-session-v2';
+    var sync = {
+      loggedIn: false,
+      accountName: '',
+      accountKey: '',
+      secretKey: null,
+      aesKey: null,
+      aesKeyRaw: null,
+      pubkey: '',
+      sockets: {},
+      reconnectTimers: {},
+      publishWaiters: {},
+      publishTimer: null,
+      retryTimer: null,
+      publishing: false,
+      dirty: false,
+      applyingRemote: false,
+      initialEvents: [],
+      initialEose: 0,
+      initialResolve: null,
+      initialTimer: null,
+      lastEventCreatedAt: 0,
+      deviceId: ''
+    };
+    try {
+      sync.deviceId = localStorage.getItem('haocha-device-id') || '';
+      if (!sync.deviceId) {
+        sync.deviceId = uid() + uid();
+        localStorage.setItem('haocha-device-id', sync.deviceId);
+      }
+    } catch (e) { sync.deviceId = uid(); }
+
+    function normalizeAccountName(name) {
+      return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+    function normalizeState(s, accountName) {
+      var base = defaultState();
+      if (!s || typeof s !== 'object') s = base;
+      s.version = 2;
+      s.accountName = accountName || s.accountName || '';
+      s.updatedAt = Number(s.updatedAt) || 0;
+      s.pin = typeof s.pin === 'string' && s.pin ? s.pin : base.pin;
+      s.primaryAccountId = s.primaryAccountId || null;
+      s.accounts = Array.isArray(s.accounts) ? s.accounts : [];
+      s.teas = Array.isArray(s.teas) ? s.teas : base.teas;
+      s.queue = Array.isArray(s.queue) ? s.queue : [];
+      s.nextNumber = Number(s.nextNumber) > 0 ? Number(s.nextNumber) : 1;
+      s.currentQueueId = s.currentQueueId || null;
+      return s;
+    }
+    function cacheSyncState() {
+      if (!sync.pubkey) return;
+      try { localStorage.setItem('haocha-sync-cache-v2:' + sync.pubkey, JSON.stringify(state)); } catch (e) {}
+    }
+    function updateSyncStatus(text) {
+      var el = $('syncStatus');
+      if (el) el.textContent = text;
+      var loginStatus = $('syncLoginStatus');
+      if (loginStatus && !sync.loggedIn) loginStatus.textContent = text;
+    }
+    function bytesToHex(bytes) {
+      return Array.from(bytes).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
+    function hexToBytes(hex) {
+      var out = new Uint8Array(hex.length / 2);
+      for (var i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+      return out;
+    }
+    function bytesToBase64(bytes) {
+      var bin = '';
+      var chunk = 0x8000;
+      for (var i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+    function base64ToBytes(b64) {
+      var bin = atob(b64);
+      var out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    function concatBytes(parts) {
+      var len = parts.reduce(function (n, p) { return n + p.length; }, 0);
+      var out = new Uint8Array(len);
+      var offset = 0;
+      parts.forEach(function (p) { out.set(p, offset); offset += p.length; });
+      return out;
+    }
+    async function sha256Bytes(bytes) {
+      return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    }
+    async function taggedHash(tag, msg) {
+      var th = await sha256Bytes(new TextEncoder().encode(tag));
+      return sha256Bytes(concatBytes([th, th, msg]));
+    }
+
+    var SECP_P = (1n << 256n) - (1n << 32n) - 977n;
+    var SECP_N = BigInt('0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141');
+    var SECP_G = {
+      x: BigInt('0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'),
+      y: BigInt('0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8'),
+      z: 1n
+    };
+    function modP(a) { a %= SECP_P; return a < 0n ? a + SECP_P : a; }
+    function modPowP(a, e) {
+      var r = 1n; a = modP(a);
+      while (e) { if (e & 1n) r = r * a % SECP_P; a = a * a % SECP_P; e >>= 1n; }
+      return r;
+    }
+    function jacDouble(p) {
+      if (!p || p.z === 0n || p.y === 0n) return { x: 0n, y: 1n, z: 0n };
+      var yy = modP(p.y * p.y);
+      var s = modP(4n * p.x * yy);
+      var m = modP(3n * p.x * p.x);
+      var x = modP(m * m - 2n * s);
+      var y = modP(m * (s - x) - 8n * yy * yy);
+      var z = modP(2n * p.y * p.z);
+      return { x: x, y: y, z: z };
+    }
+    function jacAdd(p, q) {
+      if (!p || p.z === 0n) return q;
+      if (!q || q.z === 0n) return p;
+      var z1z1 = modP(p.z * p.z);
+      var z2z2 = modP(q.z * q.z);
+      var u1 = modP(p.x * z2z2);
+      var u2 = modP(q.x * z1z1);
+      var s1 = modP(p.y * q.z * z2z2);
+      var s2 = modP(q.y * p.z * z1z1);
+      if (u1 === u2) {
+        if (s1 !== s2) return { x: 0n, y: 1n, z: 0n };
+        return jacDouble(p);
+      }
+      var h = modP(u2 - u1);
+      var i = modP(4n * h * h);
+      var j = modP(h * i);
+      var r = modP(2n * (s2 - s1));
+      var v = modP(u1 * i);
+      var x = modP(r * r - j - 2n * v);
+      var y = modP(r * (v - x) - 2n * s1 * j);
+      var z = modP(((p.z + q.z) * (p.z + q.z) - z1z1 - z2z2) * h);
+      return { x: x, y: y, z: z };
+    }
+    function jacMul(k, point) {
+      var result = { x: 0n, y: 1n, z: 0n };
+      var addend = point || SECP_G;
+      while (k) {
+        if (k & 1n) result = jacAdd(result, addend);
+        addend = jacDouble(addend);
+        k >>= 1n;
+      }
+      return result;
+    }
+    function jacToAffine(p) {
+      if (!p || p.z === 0n) return null;
+      var zi = modPowP(p.z, SECP_P - 2n);
+      var zi2 = modP(zi * zi);
+      return { x: modP(p.x * zi2), y: modP(p.y * zi2 * zi) };
+    }
+    function bigTo32(n) {
+      return hexToBytes(n.toString(16).padStart(64, '0'));
+    }
+    function bytesToBig(bytes) {
+      return BigInt('0x' + (bytesToHex(bytes) || '0'));
+    }
+    async function schnorrSign(msgHash, secretKey) {
+      var d0 = bytesToBig(secretKey);
+      var point = jacToAffine(jacMul(d0));
+      var d = point.y % 2n === 0n ? d0 : SECP_N - d0;
+      var aux = crypto.getRandomValues(new Uint8Array(32));
+      var t = bigTo32(d ^ bytesToBig(await taggedHash('BIP0340/aux', aux)));
+      var rand = await taggedHash('BIP0340/nonce', concatBytes([t, bigTo32(point.x), msgHash]));
+      var k0 = bytesToBig(rand) % SECP_N;
+      if (!k0) throw new Error('簽名失敗');
+      var rPoint = jacToAffine(jacMul(k0));
+      var k = rPoint.y % 2n === 0n ? k0 : SECP_N - k0;
+      var e = bytesToBig(await taggedHash('BIP0340/challenge', concatBytes([bigTo32(rPoint.x), bigTo32(point.x), msgHash]))) % SECP_N;
+      return bytesToHex(concatBytes([bigTo32(rPoint.x), bigTo32((k + e * d) % SECP_N)]));
+    }
+    async function deriveSyncAccount(accountName, password) {
+      var accountKey = normalizeAccountName(accountName);
+      var material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+      var bits = new Uint8Array(await crypto.subtle.deriveBits({
+        name: 'PBKDF2',
+        salt: new TextEncoder().encode('haocha-tea-system-v2:' + accountKey),
+        iterations: 150000,
+        hash: 'SHA-256'
+      }, material, 512));
+      var secretValue = bytesToBig(bits.subarray(0, 32)) % (SECP_N - 1n) + 1n;
+      var secretKey = bigTo32(secretValue);
+      var aesKeyRaw = bits.slice(32, 64);
+      var aesKey = await crypto.subtle.importKey('raw', aesKeyRaw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+      var pubkey = jacToAffine(jacMul(secretValue)).x.toString(16).padStart(64, '0');
+      return { accountName: accountName.trim(), accountKey: accountKey, secretKey: secretKey, aesKeyRaw: aesKeyRaw, aesKey: aesKey, pubkey: pubkey };
+    }
+    async function gzipBytes(bytes) {
+      if (typeof CompressionStream === 'undefined') return null;
+      try {
+        var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch (e) { return null; }
+    }
+    async function gunzipBytes(bytes) {
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    async function encryptSyncState() {
+      var plain = new TextEncoder().encode(JSON.stringify(state));
+      var zipped = await gzipBytes(plain);
+      var payload = zipped || plain;
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      var cipher = new Uint8Array(await crypto.subtle.encrypt({
+        name: 'AES-GCM', iv: iv,
+        additionalData: new TextEncoder().encode(sync.pubkey + ':' + SYNC_D_TAG)
+      }, sync.aesKey, payload));
+      return {
+        v: 2,
+        accountName: sync.accountName,
+        updatedAt: state.updatedAt,
+        deviceId: sync.deviceId,
+        comp: zipped ? 'gzip' : 'none',
+        iv: bytesToBase64(iv),
+        data: bytesToBase64(cipher)
+      };
+    }
+    async function decryptSyncEnvelope(envelope) {
+      var plain = new Uint8Array(await crypto.subtle.decrypt({
+        name: 'AES-GCM', iv: base64ToBytes(envelope.iv),
+        additionalData: new TextEncoder().encode(sync.pubkey + ':' + SYNC_D_TAG)
+      }, sync.aesKey, base64ToBytes(envelope.data)));
+      if (envelope.comp === 'gzip') plain = await gunzipBytes(plain);
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+    async function buildSyncEvent() {
+      var envelope = await encryptSyncState();
+      var createdAt = Math.max(Math.floor(Date.now() / 1000), sync.lastEventCreatedAt + 1);
+      var event = {
+        pubkey: sync.pubkey,
+        created_at: createdAt,
+        kind: 30078,
+        tags: [['d', SYNC_D_TAG]],
+        content: JSON.stringify(envelope)
+      };
+      var serialized = JSON.stringify([0, event.pubkey, event.created_at, event.kind, event.tags, event.content]);
+      var idBytes = await sha256Bytes(new TextEncoder().encode(serialized));
+      event.id = bytesToHex(idBytes);
+      event.sig = await schnorrSign(idBytes, sync.secretKey);
+      return event;
+    }
+    function setSyncCredentials(derived) {
+      sync.accountName = derived.accountName;
+      sync.accountKey = derived.accountKey;
+      sync.secretKey = derived.secretKey;
+      sync.aesKeyRaw = derived.aesKeyRaw;
+      sync.aesKey = derived.aesKey;
+      sync.pubkey = derived.pubkey;
+    }
+    function saveSyncSession(remember) {
+      var data = JSON.stringify({
+        accountName: sync.accountName,
+        accountKey: sync.accountKey,
+        secretKey: bytesToBase64(sync.secretKey),
+        aesKeyRaw: bytesToBase64(sync.aesKeyRaw),
+        pubkey: sync.pubkey
+      });
+      try {
+        if (remember) { localStorage.setItem(SYNC_SESSION_KEY, data); sessionStorage.removeItem(SYNC_SESSION_KEY); }
+        else { sessionStorage.setItem(SYNC_SESSION_KEY, data); localStorage.removeItem(SYNC_SESSION_KEY); }
+      } catch (e) {}
+    }
+    function loadSyncSession() {
+      try { return JSON.parse(localStorage.getItem(SYNC_SESSION_KEY) || sessionStorage.getItem(SYNC_SESSION_KEY) || 'null'); }
+      catch (e) { return null; }
+    }
+    function clearSyncSession() {
+      try { localStorage.removeItem(SYNC_SESSION_KEY); sessionStorage.removeItem(SYNC_SESSION_KEY); } catch (e) {}
+    }
+    function openSocketCount() {
+      return Object.values(sync.sockets).filter(function (ws) { return ws && ws.readyState === WebSocket.OPEN; }).length;
+    }
+    function connectRelay(url) {
+      var existing = sync.sockets[url];
+      if (existing && (existing.readyState === WebSocket.OPEN || existing.readyState === WebSocket.CONNECTING)) return;
+      var ws;
+      try { ws = new WebSocket(url); } catch (e) { return; }
+      sync.sockets[url] = ws;
+      ws.onopen = function () {
+        try {
+          ws.send(JSON.stringify(['REQ', 'haocha-sync', {
+            kinds: [30078], authors: [sync.pubkey], '#d': [SYNC_D_TAG], limit: 1
+          }]));
+        } catch (e) {}
+        if (sync.loggedIn && sync.dirty) schedulePublish(300);
+        else if (sync.loggedIn) updateSyncStatus('● 已連接同步');
+      };
+      ws.onmessage = function (ev) {
+        var msg;
+        try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        if (msg[0] === 'EVENT' && msg[2]) handleRemoteEvent(msg[2]);
+        else if (msg[0] === 'EOSE') {
+          sync.initialEose++;
+          checkInitialFetch();
+        } else if (msg[0] === 'OK') {
+          var waiters = sync.publishWaiters[msg[1]] || [];
+          delete sync.publishWaiters[msg[1]];
+          waiters.forEach(function (resolve) { resolve(!!msg[2]); });
+        }
+      };
+      ws.onerror = function () { try { ws.close(); } catch (e) {} };
+      ws.onclose = function () {
+        if (sync.sockets[url] === ws) delete sync.sockets[url];
+        if (sync.loggedIn && !sync.reconnectTimers[url]) {
+          updateSyncStatus('● 同步連線中斷，自動重連中');
+          sync.reconnectTimers[url] = setTimeout(function () {
+            delete sync.reconnectTimers[url];
+            if (sync.loggedIn) connectRelay(url);
+          }, 3000);
+        }
+      };
+    }
+    function connectAllRelays() { SYNC_RELAYS.forEach(connectRelay); }
+    function disconnectRelays() {
+      Object.keys(sync.reconnectTimers).forEach(function (url) { clearTimeout(sync.reconnectTimers[url]); });
+      sync.reconnectTimers = {};
+      Object.values(sync.sockets).forEach(function (ws) { try { ws.close(); } catch (e) {} });
+      sync.sockets = {};
+    }
+    function checkInitialFetch() {
+      if (!sync.initialResolve) return;
+      if (sync.initialEose >= 2) {
+        var resolve = sync.initialResolve;
+        sync.initialResolve = null;
+        if (sync.initialTimer) clearTimeout(sync.initialTimer);
+        setTimeout(function () { resolve(latestInitialEvent()); }, 700);
+      }
+    }
+    function latestInitialEvent() {
+      if (!sync.initialEvents.length) return null;
+      return sync.initialEvents.slice().sort(function (a, b) { return b.created_at - a.created_at; })[0];
+    }
+    function fetchInitialEvent(timeoutMs) {
+      sync.initialEvents = [];
+      sync.initialEose = 0;
+      connectAllRelays();
+      return new Promise(function (resolve) {
+        sync.initialResolve = resolve;
+        sync.initialTimer = setTimeout(function () {
+          if (sync.initialResolve) {
+            sync.initialResolve = null;
+            resolve(latestInitialEvent());
+          }
+        }, timeoutMs || 7000);
+        checkInitialFetch();
+      });
+    }
+    async function handleRemoteEvent(event) {
+      if (!event || event.pubkey !== sync.pubkey || event.kind !== 30078) return;
+      var dTag = (event.tags || []).find(function (t) { return t[0] === 'd'; });
+      if (!dTag || dTag[1] !== SYNC_D_TAG) return;
+      if (!sync.loggedIn) {
+        if (!sync.initialEvents.some(function (e) { return e.id === event.id; })) sync.initialEvents.push(event);
+        return;
+      }
+      sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, Number(event.created_at) || 0);
+      var envelope;
+      try { envelope = JSON.parse(event.content); } catch (e) { return; }
+      if (!envelope || envelope.deviceId === sync.deviceId) {
+        if (envelope && envelope.updatedAt >= state.updatedAt) updateSyncStatus('● 已同步');
+        return;
+      }
+      if (Number(envelope.updatedAt) <= Number(state.updatedAt || 0)) return;
+      try {
+        var remoteState = normalizeState(await decryptSyncEnvelope(envelope), sync.accountName);
+        if (Number(remoteState.updatedAt) <= Number(state.updatedAt || 0)) return;
+        var oldPin = state.pin;
+        sync.applyingRemote = true;
+        state = remoteState;
+        sync.dirty = false;
+        cart = {};
+        if (oldPin !== state.pin) adminUnlocked = false;
+        closeLedgerPinModal();
+        cacheSyncState();
+        renderAll();
+        sync.applyingRemote = false;
+        updateSyncStatus('● 已同步其他裝置更新');
+        toast('已同步其他裝置的最新資料');
+      } catch (e) {
+        sync.applyingRemote = false;
+      }
+    }
+    function schedulePublish(delay) {
+      if (!sync.loggedIn) return;
+      updateSyncStatus('● 同步中…');
+      if (sync.publishTimer) clearTimeout(sync.publishTimer);
+      sync.publishTimer = setTimeout(publishSyncState, delay == null ? 700 : delay);
+    }
+    async function publishSyncState() {
+      if (!sync.loggedIn || !sync.dirty || sync.publishing) return;
+      if (!openSocketCount()) {
+        connectAllRelays();
+        updateSyncStatus('● 離線待同步，資料先存在本機');
+        if (sync.retryTimer) clearTimeout(sync.retryTimer);
+        sync.retryTimer = setTimeout(publishSyncState, 5000);
+        return;
+      }
+      sync.publishing = true;
+      var publishingUpdatedAt = state.updatedAt;
+      try {
+        var event = await buildSyncEvent();
+        var sent = 0;
+        var okPromise = new Promise(function (resolve) {
+          sync.publishWaiters[event.id] = [resolve];
+          setTimeout(function () {
+            if (sync.publishWaiters[event.id]) {
+              delete sync.publishWaiters[event.id];
+              resolve(false);
+            }
+          }, 7000);
+        });
+        Object.values(sync.sockets).forEach(function (ws) {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            try { ws.send(JSON.stringify(['EVENT', event])); sent++; } catch (e) {}
+          }
+        });
+        var ok = sent > 0 && await okPromise;
+        if (ok) {
+          sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, event.created_at);
+          if (state.updatedAt === publishingUpdatedAt) sync.dirty = false;
+          updateSyncStatus(sync.dirty ? '● 同步中…' : '● 已同步');
+          if (sync.dirty) schedulePublish(300);
+        } else {
+          updateSyncStatus('● 同步失敗，稍後自動重試');
+          if (sync.retryTimer) clearTimeout(sync.retryTimer);
+          sync.retryTimer = setTimeout(publishSyncState, 5000);
+        }
+      } catch (e) {
+        updateSyncStatus('● 同步失敗，稍後自動重試');
+        if (sync.retryTimer) clearTimeout(sync.retryTimer);
+        sync.retryTimer = setTimeout(publishSyncState, 5000);
+      }
+      sync.publishing = false;
+    }
+    function ensureVaultAccount() {
+      if (!state.accounts.length) {
+        var acc = { id: uid(), name: sync.accountName || '好茶茶莊', emoji: '🍵', ledger: [], createdAt: Date.now() };
+        state.accounts.push(acc);
+        state.primaryAccountId = acc.id;
+      } else if (!primaryAccount()) {
+        state.primaryAccountId = state.accounts[0].id;
+      }
+    }
+    function showSyncLogin(message) {
+      var overlay = $('syncLoginOverlay');
+      if (overlay) overlay.style.display = 'flex';
+      if (message) $('syncLoginError').textContent = message;
+    }
+    function hideSyncLogin() {
+      var overlay = $('syncLoginOverlay');
+      if (overlay) overlay.style.display = 'none';
+      $('syncLoginError').textContent = '';
+    }
+    async function loginSync(mode) {
+      var accountName = $('syncAccountNameInput').value.trim();
+      var password = $('syncAccountPasswordInput').value;
+      var remember = $('syncRememberInput').checked;
+      var errorEl = $('syncLoginError');
+      errorEl.textContent = '';
+      if (accountName.length < 2) { errorEl.textContent = '請輸入主帳號名稱，至少 2 個字。'; return; }
+      if (password.length < 6) { errorEl.textContent = '主帳號密碼至少 6 碼，請設定一組自己記得住的密碼。'; return; }
+      $('syncLoginBtn').disabled = true;
+      $('syncCreateBtn').disabled = true;
+      updateSyncStatus(mode === 'create' ? '正在建立同步主帳號…' : '正在登入並同步資料…');
+      try {
+        var derived = await deriveSyncAccount(accountName, password);
+        setSyncCredentials(derived);
+        sync.loggedIn = false;
+        var remoteEvent = await fetchInitialEvent(8000);
+        if (mode === 'create' && remoteEvent) {
+          disconnectRelays();
+          errorEl.textContent = '這個主帳號已經存在，請改按「登入同步」。如果密碼不同，會找不到原來的資料。';
+          updateSyncStatus('主帳號已存在');
+          return;
+        }
+        if (mode === 'login' && !remoteEvent) {
+          disconnectRelays();
+          errorEl.textContent = '找不到這個主帳號。請確認名稱和密碼完全相同；第一次使用請按「建立新主帳號」。';
+          updateSyncStatus('找不到主帳號');
+          return;
+        }
+        if (mode === 'create') {
+          state = normalizeState(state, sync.accountName);
+          ensureVaultAccount();
+          state.updatedAt = Date.now();
+          sync.dirty = true;
+        } else {
+          var envelope = JSON.parse(remoteEvent.content);
+          state = normalizeState(await decryptSyncEnvelope(envelope), sync.accountName);
+          sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, Number(remoteEvent.created_at) || 0);
+          sync.dirty = false;
+        }
+        sync.loggedIn = true;
+        saveSyncSession(remember);
+        $('syncAccountPasswordInput').value = '';
+        hideSyncLogin();
+        cart = {};
+        adminUnlocked = false;
+        cacheSyncState();
+        renderAll();
+        connectAllRelays();
+        if (sync.dirty) {
+          schedulePublish(100);
+          toast('同步主帳號已建立，其他裝置用同一個名稱和密碼登入即可同步');
+        } else {
+          updateSyncStatus('● 已同步');
+          toast('已登入同步主帳號「' + sync.accountName + '」');
+        }
+      } catch (e) {
+        disconnectRelays();
+        sync.loggedIn = false;
+        errorEl.textContent = '同步連線失敗，請確認網路後再試一次。';
+        updateSyncStatus('同步連線失敗');
+      } finally {
+        $('syncLoginBtn').disabled = false;
+        $('syncCreateBtn').disabled = false;
+      }
+    }
+    function logoutSync() {
+      sync.loggedIn = false;
+      sync.dirty = false;
+      disconnectRelays();
+      clearSyncSession();
+      adminUnlocked = false;
+      closeLedgerPinModal();
+      showSyncLogin('');
+      updateSyncStatus('尚未登入同步主帳號');
+      toast('已登出同步主帳號');
+    }
+    async function autoLoginSync() {
+      var session = loadSyncSession();
+      if (!session || !session.pubkey || !session.secretKey || !session.aesKeyRaw) {
+        showSyncLogin('');
+        updateSyncStatus('尚未登入同步主帳號');
+        return;
+      }
+      try {
+        sync.accountName = session.accountName || '';
+        sync.accountKey = session.accountKey || normalizeAccountName(sync.accountName);
+        sync.secretKey = base64ToBytes(session.secretKey);
+        sync.aesKeyRaw = base64ToBytes(session.aesKeyRaw);
+        sync.aesKey = await crypto.subtle.importKey('raw', sync.aesKeyRaw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+        sync.pubkey = session.pubkey;
+        var cached = null;
+        try { cached = JSON.parse(localStorage.getItem('haocha-sync-cache-v2:' + sync.pubkey) || 'null'); } catch (e) {}
+        if (cached) {
+          state = normalizeState(cached, sync.accountName);
+          sync.loggedIn = true;
+          hideSyncLogin();
+          renderAll();
+          updateSyncStatus('● 正在同步最新資料…');
+          connectAllRelays();
+          var cachedUpdatedAt = Number(state.updatedAt || 0);
+          fetchInitialEvent(5000).then(function (remoteEvent) {
+            if (!sync.loggedIn || Number(state.updatedAt || 0) !== cachedUpdatedAt) return;
+            var remoteUpdatedAt = 0;
+            try { remoteUpdatedAt = Number(JSON.parse(remoteEvent.content).updatedAt || 0); } catch (e) {}
+            if (cachedUpdatedAt > remoteUpdatedAt) {
+              sync.dirty = true;
+              schedulePublish(100);
+            } else {
+              updateSyncStatus('● 已同步');
+            }
+          });
+        } else {
+          showSyncLogin('');
+          updateSyncStatus('正在登入並同步資料…');
+          var remoteEvent = await fetchInitialEvent(8000);
+          if (!remoteEvent) throw new Error('no remote');
+          var envelope = JSON.parse(remoteEvent.content);
+          state = normalizeState(await decryptSyncEnvelope(envelope), sync.accountName);
+          sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, Number(remoteEvent.created_at) || 0);
+          sync.loggedIn = true;
+          hideSyncLogin();
+          cacheSyncState();
+          renderAll();
+          connectAllRelays();
+          updateSyncStatus('● 已同步');
+        }
+      } catch (e) {
+        sync.loggedIn = false;
+        disconnectRelays();
+        showSyncLogin('自動登入失敗，請重新輸入主帳號名稱和密碼。');
+        updateSyncStatus('尚未登入同步主帳號');
+      }
+    }
+    window.addEventListener('online', function () {
+      if (sync.loggedIn) { connectAllRelays(); if (sync.dirty) schedulePublish(300); }
+    });
+
     /* ---------- Tabs ---------- */
     function switchTab(tabId) {
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
@@ -1243,14 +1896,14 @@
     function renderPrimary() {
       var acc = primaryAccount();
       $('headerPrimaryAvatar').textContent = acc ? (acc.emoji || '👤') : '👤';
-      $('headerPrimaryLabel').textContent = '我的主帳號：' + (acc ? acc.name : '未設定');
-      $('primaryBannerText').textContent = acc
-        ? acc.name + '・金庫餘額 ' + money(accountBalance(acc))
-        : '尚未設定主帳號';
+      $('headerPrimaryLabel').textContent = sync.loggedIn ? ('同步主帳號：' + sync.accountName) : '同步主帳號：未登入';
+      $('primaryBannerText').textContent = sync.loggedIn
+        ? sync.accountName + (acc ? '・金庫「' + acc.name + '」餘額 ' + money(accountBalance(acc)) : '・尚未設定金庫帳號')
+        : '尚未登入同步主帳號';
       $('noAccountNotice').style.display = acc ? 'none' : 'flex';
       $('checkoutHint').textContent = acc
-        ? '結帳金額會記入「' + acc.name + '」金庫收入。'
-        : '尚未設定主帳號：仍可結帳取號，但不會記入金庫。';
+        ? '結帳金額會記入「' + acc.name + '」金庫收入，並同步到其他裝置。'
+        : '尚未設定金庫帳號：仍可結帳取號，但不會記入金庫。';
     }
     $('headerPrimaryAccountBtn').addEventListener('click', function () { switchTab('view-vault'); });
     $('bannerSwitchBtn').addEventListener('click', function () { switchTab('view-vault'); });
@@ -1664,8 +2317,10 @@
       toast('管理密碼已修改');
     });
     $('resetAllBtn').addEventListener('click', function () {
-      askConfirm('確定清除全部資料嗎？帳號、金庫、叫號與茶品都會回到預設，無法復原。', function () {
+      askConfirm('確定清除全部資料嗎？所有已登入裝置的金庫、叫號與茶品都會回到預設，無法復原。', function () {
         state = defaultState();
+        state.accountName = sync.accountName;
+        ensureVaultAccount();
         cart = {};
         adminUnlocked = false;
         closeLedgerPinModal();
@@ -1708,8 +2363,14 @@
       if (ev.key === 'Enter') confirmLedgerWithPin();
       if (ev.key === 'Escape') closeLedgerPinModal();
     });
-    save();
+    $('syncLoginBtn').addEventListener('click', function () { loginSync('login'); });
+    $('syncCreateBtn').addEventListener('click', function () { loginSync('create'); });
+    $('syncLogoutBtn').addEventListener('click', logoutSync);
+    $('syncAccountPasswordInput').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') loginSync('login');
+    });
     renderAll();
+    autoLoginSync();
   })();
   </script>
 </body>
