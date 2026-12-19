@@ -842,6 +842,23 @@
         grid-template-columns: 1fr !important;
       }
     }
+
+    /* Haocha AI (general-user site only) */
+    .ai-shell { max-width: 860px; margin: 0 auto; }
+    .ai-hero { background: linear-gradient(135deg, var(--tea-dark), var(--tea-mid)); color: #fff; border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .ai-hero h2 { margin: 0 0 6px; font-size: 1.45rem; }
+    .ai-hero p { margin: 0; color: rgba(255,255,255,.9); line-height: 1.6; }
+    .ai-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+    .ai-chip { border: 1.5px solid var(--border); background: var(--gold-soft); color: var(--tea-dark); border-radius: 999px; padding: 9px 13px; font-weight: 800; cursor: pointer; }
+    .ai-chip:active { transform: scale(.97); }
+    .ai-messages { display: flex; flex-direction: column; gap: 10px; min-height: 280px; max-height: 52vh; overflow-y: auto; padding: 4px 2px 10px; }
+    .ai-bubble { max-width: 88%; padding: 12px 14px; border-radius: 18px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ai-bubble.assistant { align-self: flex-start; background: var(--tea-soft); color: var(--ink); border-bottom-left-radius: 6px; }
+    .ai-bubble.user { align-self: flex-end; background: var(--tea); color: #fff; border-bottom-right-radius: 6px; }
+    .ai-compose { display: flex; gap: 8px; align-items: stretch; }
+    .ai-compose .input { flex: 1; min-width: 0; }
+    .ai-compose .btn { flex: 0 0 auto; }
+    @media (max-width: 640px) { .ai-bubble { max-width: 94%; } .ai-hero { padding: 18px; } }
   </style>
 </head>
 <body>
@@ -894,7 +911,7 @@
         </div>
         <div>
           <h1 class="brand-title">好茶茶莊主系統</h1>
-          <p class="brand-sub">一般使用者介面・茶品點單・叫號取號・茶莊金庫</p>
+          <p class="brand-sub">一般使用者介面・茶品點單・叫號取號・茶莊金庫・好茶AI</p>
         </div>
       </div>
 
@@ -912,6 +929,9 @@
         </button>
         <button type="button" class="tab-btn" data-tab="view-vault">
           <span>💰 茶莊金庫</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="view-ai">
+          <span>🤖 好茶AI</span>
         </button>
       </nav>
     </div>
@@ -1022,6 +1042,35 @@
     </section>
 
     <!-- Tab 4: Admin -->
+
+    <!-- Tab 4: Haocha AI -->
+    <section class="page-panel" id="view-ai">
+      <div class="ai-shell">
+        <div class="ai-hero">
+          <h2>🤖 好茶茶莊AI</h2>
+          <p>問我怎麼泡茶、冷泡、保存、挑茶，也可以問目前系統裡有哪些茶。</p>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🍵 聊天問茶</h2>
+            <button type="button" class="btn btn-soft-danger" id="aiClearBtn">清除對話</button>
+          </div>
+          <div class="ai-chips" aria-label="建議問題">
+            <button type="button" class="ai-chip" data-ai-question="烏龍茶怎麼泡才好喝？">烏龍茶怎麼泡？</button>
+            <button type="button" class="ai-chip" data-ai-question="那冷泡呢？">冷泡怎麼做？</button>
+            <button type="button" class="ai-chip" data-ai-question="目前系統裡有哪些茶？">目前有哪些茶？</button>
+            <button type="button" class="ai-chip" data-ai-question="新手適合喝什麼茶？">新手推薦</button>
+            <button type="button" class="ai-chip" data-ai-question="茶葉要怎麼保存？">茶葉保存</button>
+          </div>
+          <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
+          <div class="ai-compose">
+            <input class="input" id="aiQuestionInput" type="text" placeholder="輸入想問的茶問題…" maxlength="200" autocomplete="off" />
+            <button type="button" class="btn btn-tea" id="aiSendBtn">送出</button>
+          </div>
+          <p class="muted" style="margin:10px 0 0">茶品與價格以目前系統菜單顯示為準；我不會查看帳號、密碼或金庫資料。</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Account modal -->
@@ -1968,7 +2017,7 @@
 
     /* ---------- Tabs ---------- */
     function switchTab(tabId) {
-      var allowedTabs = IS_ADMIN_SITE ? ['view-order', 'view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue', 'view-vault'];
+      var allowedTabs = IS_ADMIN_SITE ? ['view-order', 'view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue', 'view-vault', 'view-ai'];
       if (allowedTabs.indexOf(tabId) < 0) tabId = allowedTabs[0];
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
@@ -2455,6 +2504,104 @@
       confirmCallback = null;
       toast('已取消');
     });
+
+
+    /* ---------- Haocha AI (general-user site only) ---------- */
+    var aiLastTopic = '烏龍茶';
+    function aiBubble(text, who) {
+      var box = $('aiMessages');
+      if (!box) return;
+      var bubble = document.createElement('div');
+      bubble.className = 'ai-bubble ' + who;
+      bubble.textContent = text;
+      box.appendChild(bubble);
+      box.scrollTop = box.scrollHeight;
+    }
+    function aiReset() {
+      var box = $('aiMessages');
+      if (!box) return;
+      box.innerHTML = '';
+      aiLastTopic = '烏龍茶';
+      aiBubble('你好，我是好茶茶莊AI 🍵\n你可以問我泡茶、冷泡、保存或挑茶，也可以點上面的問題開始。', 'assistant');
+    }
+    function aiMenuText() {
+      if (!state.teas || !state.teas.length) return '目前系統菜單裡還沒有茶品。等茶品加入後，我就能照菜單回答。';
+      return '目前系統菜單裡有：\n' + state.teas.map(function (tea) {
+        return '・' + tea.name + (tea.category ? '（' + tea.category + '）' : '') + '：' + money(Number(tea.price) || 0);
+      }).join('\n') + '\n想知道哪一款怎麼泡，直接問我就可以。';
+    }
+    function aiBrewText(topic) {
+      var guides = {
+        '烏龍茶': '烏龍茶這樣泡：\n1. 茶葉約 5～8 克，先用熱水溫壺或溫杯。\n2. 用約 95°C 熱水沖入，蓋上蓋子。\n3. 第一泡約 40～60 秒，之後每泡加約 10 秒。\n4. 倒乾淨再泡下一泡，香氣會比較清楚。',
+        '紅茶': '紅茶這樣泡：\n1. 茶葉約 3～5 克。\n2. 用約 90～95°C 熱水沖泡。\n3. 等約 2～3 分鐘，喜歡濃一點可到 4 分鐘。\n4. 太澀通常是泡太久或茶葉太多，下次少放一點。',
+        '綠茶': '綠茶這樣泡：\n1. 茶葉約 3 克。\n2. 水溫約 75～85°C，不要用剛滾的水。\n3. 泡約 1～2 分鐘就倒出。\n4. 水太燙或泡太久，比較容易苦澀。',
+        '包種茶': '包種茶這樣泡：\n1. 茶葉約 5 克。\n2. 用約 85～90°C 熱水。\n3. 第一泡約 50～70 秒，之後慢慢延長時間。\n4. 這樣比較能喝到清香。',
+        '東方美人': '東方美人這樣泡：\n1. 茶葉約 5 克。\n2. 用約 85～90°C 熱水。\n3. 第一泡約 60 秒，之後每泡加約 10～15 秒。\n4. 不要壓茶葉，香氣會比較柔和。',
+        '鐵觀音': '鐵觀音這樣泡：\n1. 茶葉約 6～8 克。\n2. 用約 95～100°C 熱水。\n3. 第一泡約 40～60 秒，之後逐泡延長。\n4. 倒乾淨，焙火香會比較集中。',
+        '普洱茶': '普洱茶這樣泡：\n1. 茶葉約 5～8 克。\n2. 先用約 95～100°C 熱水快速潤茶一次並倒掉。\n3. 再沖熱水泡約 20～40 秒，之後逐泡延長。\n4. 喜歡柔順一點，就縮短浸泡時間。',
+        '白茶': '白茶這樣泡：\n1. 茶葉約 4～5 克。\n2. 用約 85～90°C 熱水。\n3. 泡約 2～3 分鐘。\n4. 味道清甜，不用泡太濃。',
+        '花茶': '花茶這樣泡：\n1. 茶葉或花材約 3～5 克。\n2. 用約 85～90°C 熱水。\n3. 蓋起來泡約 2～3 分鐘。\n4. 花香出來就倒出，不要泡到變苦。'
+      };
+      return guides[topic] || guides['烏龍茶'];
+    }
+    function aiAnswer(question) {
+      var q = String(question || '').trim();
+      var topics = ['東方美人', '鐵觀音', '包種茶', '烏龍茶', '普洱茶', '紅茶', '綠茶', '白茶', '花茶'];
+      for (var i = 0; i < topics.length; i++) {
+        if (q.indexOf(topics[i].replace('茶', '')) >= 0 || q.indexOf(topics[i]) >= 0) { aiLastTopic = topics[i]; break; }
+      }
+      if (/密碼|帳號|金庫|餘額|交易紀錄|裝置/.test(q)) {
+        return '這個我不能查看喔。我只能聊茶，不能查看帳號、密碼、金庫或裝置資料。';
+      }
+      if (state.teas) {
+        for (var j = 0; j < state.teas.length; j++) {
+          var tea = state.teas[j];
+          if (tea.name && q.indexOf(tea.name) >= 0 && /多少|價格|價錢|幾元|元/.test(q)) {
+            return tea.name + '目前在系統菜單是 ' + money(Number(tea.price) || 0) + '。';
+          }
+        }
+      }
+      if (/有哪些茶|目前.*茶|菜單|茶品|價格|價錢/.test(q)) return aiMenuText();
+      if (/冷泡|冰的|放冰箱/.test(q)) {
+        return aiLastTopic + '冷泡這樣做：\n1. 茶葉約 8～10 克，放進 1000 ml 冷開水。\n2. 蓋好放冰箱約 6～8 小時。\n3. 倒出時把茶葉濾掉。\n4. 味道太淡就多放一點茶葉或泡久一點；太濃就加冷開水。';
+      }
+      if (/保存|放多久|受潮|密封|冰箱/.test(q)) {
+        return '茶葉保存記得四件事：\n1. 密封，減少空氣。\n2. 避光，不要曬太陽。\n3. 防潮，遠離水氣和異味。\n4. 放在陰涼處。\n如果已經受潮或有怪味，就不要勉強喝。';
+      }
+      if (/咖啡因|睡不著|晚上|失眠/.test(q)) {
+        return '茶通常含有咖啡因，晚上怕睡不著，可以早一點喝、泡淡一點，或選冷泡並少量嘗試。每個人敏感程度不同，睡前還是以自己的感覺為準。';
+      }
+      if (/新手|推薦|適合|送禮|清香|濃|甜|苦|澀|挑茶|選茶/.test(q)) {
+        return '挑茶可以這樣選：\n・喜歡清香：包種茶或綠茶。\n・喜歡香氣明顯：烏龍茶或東方美人。\n・喜歡濃厚焙火香：鐵觀音。\n・喜歡甜潤順口：紅茶。\n・第一次喝：先從淡一點開始，比較容易喝出香氣。';
+      }
+      if (/好處|健康|減肥|胃|功效/.test(q)) {
+        return '喝茶可以是日常飲品，但我不能用它判斷健康或治療問題。胃不舒服、正在吃藥或身體有狀況時，先少量嘗試，必要時問醫師或專業人員。';
+      }
+      if (/泡|水溫|時間|茶具|壺|杯|放多少|幾克/.test(q)) return aiBrewText(aiLastTopic);
+      if (/你好|哈囉|嗨|hello/i.test(q)) return '你好 🍵 想問哪一種茶？可以問我「烏龍茶怎麼泡」或「目前有哪些茶」。';
+      if (/謝謝|感謝/.test(q)) return '不客氣，慢慢喝，好茶值得等一下 🍵';
+      return '我先陪你聊茶 🍵 你可以問：\n・烏龍茶怎麼泡？\n・那冷泡呢？\n・目前有哪些茶？\n・新手適合喝什麼？\n・茶葉怎麼保存？';
+    }
+    function aiAsk(question) {
+      var q = String(question || '').trim();
+      if (!q) return;
+      aiBubble(q, 'user');
+      window.setTimeout(function () { aiBubble(aiAnswer(q), 'assistant'); }, 220);
+    }
+    document.querySelectorAll('[data-ai-question]').forEach(function (btn) {
+      btn.addEventListener('click', function () { aiAsk(btn.getAttribute('data-ai-question')); });
+    });
+    $('aiSendBtn').addEventListener('click', function () {
+      var input = $('aiQuestionInput');
+      aiAsk(input.value);
+      input.value = '';
+      input.focus();
+    });
+    $('aiQuestionInput').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') $('aiSendBtn').click();
+    });
+    $('aiClearBtn').addEventListener('click', aiReset);
+    aiReset();
 
     /* ---------- Init ---------- */
     function renderAll() {
