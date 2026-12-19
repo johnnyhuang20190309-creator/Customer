@@ -858,6 +858,8 @@
     .ai-compose { display: flex; gap: 8px; align-items: stretch; }
     .ai-compose .input { flex: 1; min-width: 0; }
     .ai-compose .btn { flex: 0 0 auto; }
+    .ai-followups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .ai-followup { border: 1.5px solid var(--border); background: #fff; color: var(--tea-dark); border-radius: 999px; padding: 6px 10px; font-weight: 800; cursor: pointer; }
     @media (max-width: 640px) { .ai-bubble { max-width: 94%; } .ai-hero { padding: 18px; } }
   </style>
 </head>
@@ -1048,7 +1050,7 @@
       <div class="ai-shell">
         <div class="ai-hero">
           <h2>🤖 好茶茶莊AI</h2>
-          <p>問我怎麼泡茶、冷泡、保存、挑茶，也可以問目前系統裡有哪些茶。</p>
+          <p>IQ180 模式：會記住喜好、比較茶、依預算推薦、算價格，還能幫你加入購物車。</p>
         </div>
         <div class="card">
           <div class="card-head">
@@ -1059,7 +1061,9 @@
             <button type="button" class="ai-chip" data-ai-question="烏龍茶怎麼泡才好喝？">烏龍茶怎麼泡？</button>
             <button type="button" class="ai-chip" data-ai-question="那冷泡呢？">冷泡怎麼做？</button>
             <button type="button" class="ai-chip" data-ai-question="目前系統裡有哪些茶？">目前有哪些茶？</button>
-            <button type="button" class="ai-chip" data-ai-question="新手適合喝什麼茶？">新手推薦</button>
+            <button type="button" class="ai-chip" data-ai-question="100元以內，清香不苦，推薦哪杯？">IQ180 推薦</button>
+            <button type="button" class="ai-chip" data-ai-question="比較烏龍茶和紅茶">比較兩種茶</button>
+            <button type="button" class="ai-chip" data-ai-question="茶太苦怎麼辦？">太苦怎麼辦？</button>
             <button type="button" class="ai-chip" data-ai-question="茶葉要怎麼保存？">茶葉保存</button>
           </div>
           <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
@@ -2506,87 +2510,309 @@
     });
 
 
-    /* ---------- Haocha AI (general-user site only) ---------- */
+    /* ---------- Haocha AI IQ180 (general-user site only) ---------- */
     var aiLastTopic = '烏龍茶';
-    function aiBubble(text, who) {
+    var aiLastTeaName = '';
+    var aiPrefs = { budget: 0, taste: '', clear: false, notBitter: false, evening: false, beginner: false, gift: false };
+    var aiKnowledge = {
+      '烏龍茶': { aliases: ['烏龍', '高山茶', '青茶'], taste: '香氣明顯、回甘，濃淡可以調整', caffeine: '中等', grams: '5～8 克', temp: '約 95°C', time: '第一泡 40～60 秒，之後每泡加約 10 秒', cold: '8～10 克配 1000 ml 冷開水，冷藏 6～8 小時', suitable: '喜歡香氣和回甘的人' },
+      '紅茶': { aliases: ['紅茶', '紅玉', '蜜香紅茶'], taste: '甜潤順口，常有蜜香或果香', caffeine: '中高', grams: '3～5 克', temp: '約 90～95°C', time: '2～3 分鐘，喜歡濃一點可到 4 分鐘', cold: '6～8 克配 1000 ml 冷開水，冷藏 6～8 小時', suitable: '新手、喜歡甜潤口感的人' },
+      '綠茶': { aliases: ['綠茶', '龍井', '碧螺春'], taste: '清新鮮爽，帶豆香或草香', caffeine: '中等', grams: '約 3 克', temp: '約 75～85°C', time: '1～2 分鐘', cold: '5～7 克配 1000 ml 冷開水，冷藏 4～6 小時', suitable: '喜歡清爽口感的人' },
+      '包種茶': { aliases: ['包種', '文山包種'], taste: '清香柔和、花香明顯', caffeine: '中等', grams: '約 5 克', temp: '約 85～90°C', time: '第一泡 50～70 秒，之後慢慢延長', cold: '7～9 克配 1000 ml 冷開水，冷藏 6～8 小時', suitable: '喜歡清香、不想太濃的人' },
+      '東方美人': { aliases: ['東方美人', '美人茶', '白毫烏龍'], taste: '蜜香、果香，口感柔和甜潤', caffeine: '中等', grams: '約 5 克', temp: '約 85～90°C', time: '第一泡約 60 秒，之後每泡加 10～15 秒', cold: '7～9 克配 1000 ml 冷開水，冷藏 6～8 小時', suitable: '喜歡蜜香、送禮或慢慢品茶的人' },
+      '鐵觀音': { aliases: ['鐵觀音', '觀音茶'], taste: '焙火香濃、醇厚回甘', caffeine: '中高', grams: '6～8 克', temp: '約 95～100°C', time: '第一泡 40～60 秒，之後逐泡延長', cold: '9～11 克配 1000 ml 冷開水，冷藏 8 小時左右', suitable: '喜歡濃香和焙火味的人' },
+      '普洱茶': { aliases: ['普洱', '熟普', '生普'], taste: '醇厚滑順，熟普較溫潤、生普較清勁', caffeine: '中等', grams: '5～8 克', temp: '約 95～100°C', time: '先快速潤茶，再泡 20～40 秒並逐泡延長', cold: '不最推薦冷泡；若要冷泡可用 8 克配 1000 ml，冷藏 8 小時', suitable: '喜歡醇厚口感的人' },
+      '白茶': { aliases: ['白茶', '白毫銀針', '壽眉'], taste: '清甜柔和，香氣細緻', caffeine: '中低到中等', grams: '4～5 克', temp: '約 85～90°C', time: '2～3 分鐘', cold: '6～8 克配 1000 ml 冷開水，冷藏 6～8 小時', suitable: '喜歡清甜、不想太刺激的人' },
+      '花茶': { aliases: ['花茶', '茉莉花茶', '桂花茶'], taste: '花香明顯，清香好入口', caffeine: '依茶底而定，通常中等', grams: '3～5 克', temp: '約 85～90°C', time: '蓋起來泡 2～3 分鐘', cold: '5～7 克配 1000 ml 冷開水，冷藏 4～6 小時', suitable: '喜歡花香的新手' },
+      '冷泡茶': { aliases: ['冷泡茶', '冷泡', '冰茶'], taste: '清爽甘甜，苦澀通常較低', caffeine: '通常萃取較慢，但仍有咖啡因', grams: '8～10 克', temp: '冷開水', time: '冷藏 6～8 小時', cold: '8～10 克配 1000 ml 冷開水，冷藏 6～8 小時', suitable: '天熱、喜歡清爽或怕苦的人' }
+    };
+    function aiBubble(text, who, suggestions) {
       var box = $('aiMessages');
-      if (!box) return;
+      if (!box) return null;
       var bubble = document.createElement('div');
       bubble.className = 'ai-bubble ' + who;
-      bubble.textContent = text;
+      var body = document.createElement('div');
+      body.textContent = text;
+      bubble.appendChild(body);
+      if (suggestions && suggestions.length) {
+        var row = document.createElement('div');
+        row.className = 'ai-followups';
+        suggestions.forEach(function (item) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ai-followup';
+          btn.textContent = item;
+          btn.addEventListener('click', function () { aiAsk(item); });
+          row.appendChild(btn);
+        });
+        bubble.appendChild(row);
+      }
       box.appendChild(bubble);
       box.scrollTop = box.scrollHeight;
+      return bubble;
     }
     function aiReset() {
       var box = $('aiMessages');
       if (!box) return;
       box.innerHTML = '';
       aiLastTopic = '烏龍茶';
-      aiBubble('你好，我是好茶茶莊AI 🍵\n你可以問我泡茶、冷泡、保存或挑茶，也可以點上面的問題開始。', 'assistant');
+      aiLastTeaName = '';
+      aiPrefs = { budget: 0, taste: '', clear: false, notBitter: false, evening: false, beginner: false, gift: false };
+      aiBubble('IQ180 模式開啟 🧠🍵\n我會記住你剛才說的茶和喜好，也能比較、算價格、依預算推薦，還能幫你把茶加入購物車。\n試試問我：「100元以內，清香不苦，推薦哪杯？」', 'assistant', ['100元以內推薦清香不苦的茶', '比較烏龍茶和紅茶', '茶太苦怎麼辦？']);
     }
-    function aiMenuText() {
-      if (!state.teas || !state.teas.length) return '目前系統菜單裡還沒有茶品。等茶品加入後，我就能照菜單回答。';
-      return '目前系統菜單裡有：\n' + state.teas.map(function (tea) {
+    function aiNormalize(question) {
+      var q = String(question || '').trim();
+      var map = { '乌龙':'烏龍','怎么':'怎麼','多少钱':'多少錢','推荐':'推薦','适合':'適合','茶叶':'茶葉','价格':'價格','菜单':'菜單','哪里':'哪裡','什么':'什麼','帮我':'幫我','请':'請','谢谢':'謝謝','这个':'這個','那个':'那個','吗':'嗎','还':'還','没有':'沒有','有没有':'有沒有','最贵':'最貴','预算':'預算','以内':'以內','不超过':'不超過','睡觉':'睡覺','涩':'澀','浓':'濃','送礼':'送禮','长辈':'長輩','水温':'水溫','时间':'時間','几次':'幾次','过期':'過期','发霉':'發霉','订单':'訂單','点单':'點單','取号':'取號','叫号':'叫號','排队':'排隊','购物车':'購物車','结帐':'結帳','你是谁':'你是誰','聪明':'聰明','红茶':'紅茶','绿茶':'綠茶','铁观音':'鐵觀音','东':'東','两':'兩','买':'買','给':'給','这':'這','个':'個','没':'沒' };
+      Object.keys(map).sort(function (a,b) { return b.length - a.length; }).forEach(function (key) { q = q.split(key).join(map[key]); });
+      q = q.replace(/[０-９]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 65248); });
+      return q;
+    }
+    function aiChineseNumber(text) {
+      var digits = { '零':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9 };
+      if (/^\d+$/.test(text)) return Number(text);
+      if (text === '十') return 10;
+      var m = text.match(/^([一二兩三四五六七八九])十([一二三四五六七八九])?$/);
+      if (m) return digits[m[1]] * 10 + (m[2] ? digits[m[2]] : 0);
+      m = text.match(/^十([一二三四五六七八九])$/);
+      if (m) return 10 + digits[m[1]];
+      if (digits[text] !== undefined) return digits[text];
+      return 0;
+    }
+    function aiFindNumber(q, units) {
+      var m = q.match(new RegExp('(\\d+|[一二兩三四五六七八九十]+)\\s*(?:' + units + ')'));
+      return m ? aiChineseNumber(m[1]) : 0;
+    }
+    function aiTopicsIn(q) {
+      var found = [];
+      Object.keys(aiKnowledge).forEach(function (topic) {
+        var names = [topic].concat(aiKnowledge[topic].aliases);
+        var best = 0;
+        for (var i = 0; i < names.length; i++) {
+          if (q.indexOf(names[i]) >= 0) best = Math.max(best, names[i].length);
+        }
+        if (best) found.push({ topic: topic, score: best });
+      });
+      return found.sort(function (a,b) { return b.score - a.score; }).map(function (item) { return item.topic; });
+    }
+    function aiTeaScore(tea, q) {
+      var name = String(tea.name || '');
+      var category = String(tea.category || '');
+      var score = 0;
+      if (name && q.indexOf(name) >= 0) score += 100;
+      var shortName = name.replace(/茶/g, '');
+      if (shortName.length >= 2 && q.indexOf(shortName) >= 0) score += 70;
+      if (category && q.indexOf(category) >= 0) score += 35;
+      var aliases = { '高山烏龍':['高山','烏龍'], '紅玉紅茶':['紅玉','紅茶'], '東方美人':['美人','東方'], '文山包種':['包種','文山'], '鐵觀音':['觀音','鐵觀音'], '冷泡茶':['冷泡','冰茶'] };
+      (aliases[name] || []).forEach(function (alias) { if (q.indexOf(alias) >= 0) score += 55; });
+      return score;
+    }
+    function aiFindTeas(q) {
+      if (!state.teas) return [];
+      return state.teas.map(function (tea) { return { tea: tea, score: aiTeaScore(tea, q) }; })
+        .filter(function (item) { return item.score >= 35; })
+        .sort(function (a,b) { return b.score - a.score; })
+        .map(function (item) { return item.tea; });
+    }
+    function aiTopicForTea(tea) {
+      var byName = aiTopicsIn(String((tea && tea.name) || ''));
+      if (byName.length) return byName[0];
+      var byCategory = aiTopicsIn(String((tea && tea.category) || ''));
+      return byCategory[0] || aiLastTopic;
+    }
+    function aiMenuText(list, title) {
+      var teas = list || state.teas || [];
+      if (!teas.length) return '目前系統菜單裡沒有符合的茶品。';
+      return (title || '目前系統菜單裡有：') + '\n' + teas.map(function (tea) {
         return '・' + tea.name + (tea.category ? '（' + tea.category + '）' : '') + '：' + money(Number(tea.price) || 0);
-      }).join('\n') + '\n想知道哪一款怎麼泡，直接問我就可以。';
+      }).join('\n');
     }
     function aiBrewText(topic) {
-      var guides = {
-        '烏龍茶': '烏龍茶這樣泡：\n1. 茶葉約 5～8 克，先用熱水溫壺或溫杯。\n2. 用約 95°C 熱水沖入，蓋上蓋子。\n3. 第一泡約 40～60 秒，之後每泡加約 10 秒。\n4. 倒乾淨再泡下一泡，香氣會比較清楚。',
-        '紅茶': '紅茶這樣泡：\n1. 茶葉約 3～5 克。\n2. 用約 90～95°C 熱水沖泡。\n3. 等約 2～3 分鐘，喜歡濃一點可到 4 分鐘。\n4. 太澀通常是泡太久或茶葉太多，下次少放一點。',
-        '綠茶': '綠茶這樣泡：\n1. 茶葉約 3 克。\n2. 水溫約 75～85°C，不要用剛滾的水。\n3. 泡約 1～2 分鐘就倒出。\n4. 水太燙或泡太久，比較容易苦澀。',
-        '包種茶': '包種茶這樣泡：\n1. 茶葉約 5 克。\n2. 用約 85～90°C 熱水。\n3. 第一泡約 50～70 秒，之後慢慢延長時間。\n4. 這樣比較能喝到清香。',
-        '東方美人': '東方美人這樣泡：\n1. 茶葉約 5 克。\n2. 用約 85～90°C 熱水。\n3. 第一泡約 60 秒，之後每泡加約 10～15 秒。\n4. 不要壓茶葉，香氣會比較柔和。',
-        '鐵觀音': '鐵觀音這樣泡：\n1. 茶葉約 6～8 克。\n2. 用約 95～100°C 熱水。\n3. 第一泡約 40～60 秒，之後逐泡延長。\n4. 倒乾淨，焙火香會比較集中。',
-        '普洱茶': '普洱茶這樣泡：\n1. 茶葉約 5～8 克。\n2. 先用約 95～100°C 熱水快速潤茶一次並倒掉。\n3. 再沖熱水泡約 20～40 秒，之後逐泡延長。\n4. 喜歡柔順一點，就縮短浸泡時間。',
-        '白茶': '白茶這樣泡：\n1. 茶葉約 4～5 克。\n2. 用約 85～90°C 熱水。\n3. 泡約 2～3 分鐘。\n4. 味道清甜，不用泡太濃。',
-        '花茶': '花茶這樣泡：\n1. 茶葉或花材約 3～5 克。\n2. 用約 85～90°C 熱水。\n3. 蓋起來泡約 2～3 分鐘。\n4. 花香出來就倒出，不要泡到變苦。'
-      };
-      return guides[topic] || guides['烏龍茶'];
+      var info = aiKnowledge[topic] || aiKnowledge['烏龍茶'];
+      return topic + '這樣泡最好喝：\n・茶葉：' + info.grams + '\n・水溫：' + info.temp + '\n・時間：' + info.time + '\n・口感：' + info.taste + '\n小技巧：倒茶時盡量倒乾淨，下一泡香氣才不會混濁；太苦就縮短時間，太淡就多放一點茶葉。';
+    }
+    function aiColdText(topic) {
+      var info = aiKnowledge[topic] || aiKnowledge['烏龍茶'];
+      return topic + '冷泡：\n1. ' + info.cold + '。\n2. 用冷開水，不要直接用未煮沸的生水。\n3. 泡好後濾掉茶葉，冷藏並盡快喝完。\n太淡：多放 2 克或多泡 2 小時；太濃：加冷開水稀釋。';
+    }
+    function aiCompare(topics, teas) {
+      if (teas.length >= 2) {
+        return teas.slice(0,2).map(function (tea) {
+          var topic = aiTopicForTea(tea);
+          var info = aiKnowledge[topic];
+          return tea.name + '：' + money(Number(tea.price)||0) + '，' + info.taste + '；咖啡因' + info.caffeine + '。';
+        }).join('\n') + '\n想清香選香氣細緻的，想順口甜潤選紅茶類，想濃厚選焙火較重的。';
+      }
+      var a = topics[0], b = topics[1];
+      var ia = aiKnowledge[a], ib = aiKnowledge[b];
+      return a + ' vs ' + b + '\n・口感：' + a + '是' + ia.taste + '；' + b + '是' + ib.taste + '。\n・咖啡因：' + a + ia.caffeine + '；' + b + ib.caffeine + '。\n・沖泡：' + a + '用' + ia.temp + '；' + b + '用' + ib.temp + '。\n・適合：' + a + '適合' + ia.suitable + '；' + b + '適合' + ib.suitable + '。';
+    }
+    function aiRecommend(q) {
+      var budget = aiFindNumber(q, '元|塊|圓');
+      if (/預算|以內|不超過|以下|左右/.test(q) && budget) aiPrefs.budget = budget;
+      if (/清香|花香|清爽/.test(q)) { aiPrefs.taste = '清香'; aiPrefs.clear = true; }
+      if (/濃|焙火|厚/.test(q)) aiPrefs.taste = '濃厚';
+      if (/甜|順口|蜜香/.test(q)) aiPrefs.taste = '甜潤';
+      if (/不苦|怕苦|不要苦/.test(q)) aiPrefs.notBitter = true;
+      if (/晚上|睡前|睡不著|咖啡因低|少咖啡因/.test(q)) aiPrefs.evening = true;
+      if (/新手|第一次|入門/.test(q)) aiPrefs.beginner = true;
+      if (/送禮|禮物|長輩|客人/.test(q)) aiPrefs.gift = true;
+      var teas = (state.teas || []).slice();
+      if (!teas.length) return '目前菜單沒有茶品，我先給方向：清香選包種，甜潤選紅茶，香氣明顯選烏龍，怕苦選冷泡。';
+      var scored = teas.map(function (tea) {
+        var topic = aiTopicForTea(tea);
+        var text = tea.name + ' ' + (tea.category || '') + ' ' + topic;
+        var score = 0;
+        var reasons = [];
+        if (aiPrefs.budget) {
+          if (Number(tea.price) <= aiPrefs.budget) { score += 35; reasons.push('在 ' + money(aiPrefs.budget) + ' 預算內'); }
+          else score -= 60;
+        }
+        if ((aiPrefs.clear || aiPrefs.taste === '清香') && /包種|綠茶|白茶|花茶/.test(text)) { score += 40; reasons.push('清香清爽'); }
+        if ((aiPrefs.clear || aiPrefs.taste === '清香') && /冷泡/.test(text)) { score += 18; reasons.push('清爽'); }
+        if (aiPrefs.taste === '濃厚' && /鐵觀音|普洱|烏龍/.test(text)) { score += 35; reasons.push('香氣和口感較濃厚'); }
+        if (aiPrefs.taste === '甜潤' && /紅茶|東方美人|紅玉/.test(text)) { score += 35; reasons.push('甜潤順口'); }
+        if (aiPrefs.notBitter && /冷泡|包種|白茶|紅茶/.test(text)) { score += 30; reasons.push('比較不容易苦'); }
+        if (aiPrefs.evening && /冷泡|白茶/.test(text)) { score += 18; reasons.push('晚上可泡淡一點'); }
+        if (aiPrefs.evening && /鐵觀音|紅茶/.test(text)) score -= 12;
+        if (aiPrefs.beginner && /紅茶|冷泡|包種|花茶/.test(text)) { score += 22; reasons.push('新手好入口'); }
+        if (aiPrefs.gift && /東方美人|高山|烏龍|鐵觀音/.test(text)) { score += 22; reasons.push('香氣有特色，適合分享'); }
+        if (/冷|冰/.test(q) && /冷泡/.test(text)) { score += 40; reasons.push('符合想喝冷的'); }
+        if (/熱/.test(q) && !/冷泡/.test(text)) score += 8;
+        return { tea: tea, score: score, reasons: reasons };
+      }).sort(function (a,b) { return b.score - a.score || Number(a.tea.price) - Number(b.tea.price); });
+      var top = scored.filter(function (item) { return !aiPrefs.budget || Number(item.tea.price) <= aiPrefs.budget; }).slice(0,3);
+      if (!top.length) {
+        var cheapest = teas.slice().sort(function (a,b) { return Number(a.price)-Number(b.price); })[0];
+        return '預算 ' + money(aiPrefs.budget) + ' 以內目前沒有茶品。最接近的是「' + cheapest.name + '」' + money(Number(cheapest.price)||0) + '。';
+      }
+      aiLastTeaName = top[0].tea.name;
+      aiLastTopic = aiTopicForTea(top[0].tea);
+      return '我幫你挑好了 🧠\n' + top.map(function (item, index) {
+        return (index+1) + '. ' + item.tea.name + '（' + money(Number(item.tea.price)||0) + '）' + (item.reasons.length ? '：' + item.reasons.join('、') : '：口感平衡');
+      }).join('\n') + '\n最推薦先喝「' + top[0].tea.name + '」。你要我直接加入購物車嗎？';
+    }
+    function aiAddToCart(tea, qty) {
+      qty = Math.max(1, Math.min(20, qty || 1));
+      cart[tea.id] = (cart[tea.id] || 0) + qty;
+      renderCart();
+      return '好，已經把「' + tea.name + '」× ' + qty + ' 加入購物車，合計 ' + money((Number(tea.price)||0) * qty) + '。\n我先不幫你結帳，你到「🍵 茶莊點單」確認後再按結帳取號。';
     }
     function aiAnswer(question) {
-      var q = String(question || '').trim();
-      var topics = ['東方美人', '鐵觀音', '包種茶', '烏龍茶', '普洱茶', '紅茶', '綠茶', '白茶', '花茶'];
-      for (var i = 0; i < topics.length; i++) {
-        if (q.indexOf(topics[i].replace('茶', '')) >= 0 || q.indexOf(topics[i]) >= 0) { aiLastTopic = topics[i]; break; }
+      var q = aiNormalize(question);
+      var topics = aiTopicsIn(q);
+      if (/冷泡|熱泡/.test(q) && q.indexOf('冷泡茶') < 0) topics = topics.filter(function (topic) { return topic !== '冷泡茶'; });
+      var teas = aiFindTeas(q);
+      if (/冷泡|熱泡/.test(q) && q.indexOf('冷泡茶') < 0) teas = teas.filter(function (tea) { return tea.name !== '冷泡茶'; });
+      if (topics.length) aiLastTopic = topics[0];
+      if (teas.length) { aiLastTeaName = teas[0].name; aiLastTopic = aiTopicForTea(teas[0]); }
+      if (/密碼|帳號資料|金庫餘額|交易紀錄|裝置清單|別人的/.test(q)) {
+        return '這個我不能查看喔。我可以聊茶、推薦和加入購物車，但不能查看帳號、密碼、金庫或裝置資料。';
       }
-      if (/密碼|帳號|金庫|餘額|交易紀錄|裝置/.test(q)) {
-        return '這個我不能查看喔。我只能聊茶，不能查看帳號、密碼、金庫或裝置資料。';
+      if (/IQ|聰明|笨|智商/i.test(q)) {
+        return 'IQ180 模式已經開啟 🧠\n我現在會記住上下文、比較茶、依預算和口味推薦、計算杯數價格、處理太苦太淡，還能把茶加入購物車。你出題考我吧。';
       }
-      if (state.teas) {
-        for (var j = 0; j < state.teas.length; j++) {
-          var tea = state.teas[j];
-          if (tea.name && q.indexOf(tea.name) >= 0 && /多少|價格|價錢|幾元|元/.test(q)) {
-            return tea.name + '目前在系統菜單是 ' + money(Number(tea.price) || 0) + '。';
-          }
-        }
+      if (/你是誰|你叫什麼|自我介紹/.test(q)) return '我是好茶茶莊AI，住在第一個網頁裡 🍵 我懂泡茶、挑茶、菜單和點單，也會記住這次對話的喜好。';
+      if (/^(你好|哈囉|嗨|hello|hi)[！!。 ]*$/i.test(q)) return '你好 🍵 今天想喝清香、甜潤，還是濃一點的？告訴我預算，我直接幫你挑。';
+      if (/謝謝|感謝|太棒|厲害/.test(q)) return '不客氣 😄 你再考我一題，或告訴我想喝的口味，我繼續幫你挑。';
+      if (/帶我去|打開|去點單|去叫號|去金庫/.test(q)) {
+        if (/叫號|排隊|取號/.test(q)) { switchTab('view-queue'); return '好，已經帶你到「📺 叫號螢幕」。'; }
+        if (/金庫/.test(q)) { switchTab('view-vault'); return '好，已經帶你到「💰 茶莊金庫」。這個網站只能查看，不能管理錢。'; }
+        switchTab('view-order'); return '好，已經帶你到「🍵 茶莊點單」。';
       }
-      if (/有哪些茶|目前.*茶|菜單|茶品|價格|價錢/.test(q)) return aiMenuText();
-      if (/冷泡|冰的|放冰箱/.test(q)) {
-        return aiLastTopic + '冷泡這樣做：\n1. 茶葉約 8～10 克，放進 1000 ml 冷開水。\n2. 蓋好放冰箱約 6～8 小時。\n3. 倒出時把茶葉濾掉。\n4. 味道太淡就多放一點茶葉或泡久一點；太濃就加冷開水。';
+      if (/加入購物車|放進購物車|幫我點|我要點|來一杯|買一杯|加入一杯/.test(q)) {
+        var target = teas[0] || (state.teas || []).filter(function (tea) { return tea.name === aiLastTeaName; })[0];
+        if (!target) return '可以，你想加入哪一款？先告訴我茶名，或問我推薦，我挑好再幫你加入。';
+        return aiAddToCart(target, aiFindNumber(q, '杯|份|個') || 1);
       }
-      if (/保存|放多久|受潮|密封|冰箱/.test(q)) {
-        return '茶葉保存記得四件事：\n1. 密封，減少空氣。\n2. 避光，不要曬太陽。\n3. 防潮，遠離水氣和異味。\n4. 放在陰涼處。\n如果已經受潮或有怪味，就不要勉強喝。';
+      if (/比較|差別|差在哪|哪個好|哪一種好|vs|VS/.test(q) && (topics.length >= 2 || teas.length >= 2)) return aiCompare(topics, teas);
+      if (/最便宜|便宜一點|最低價/.test(q) && state.teas && state.teas.length) {
+        var cheapest = state.teas.slice().sort(function (a,b) { return Number(a.price)-Number(b.price); })[0];
+        aiLastTeaName = cheapest.name;
+        return '目前最便宜的是「' + cheapest.name + '」，' + money(Number(cheapest.price)||0) + '。要我幫你加入購物車嗎？';
       }
-      if (/咖啡因|睡不著|晚上|失眠/.test(q)) {
-        return '茶通常含有咖啡因，晚上怕睡不著，可以早一點喝、泡淡一點，或選冷泡並少量嘗試。每個人敏感程度不同，睡前還是以自己的感覺為準。';
+      if (/最貴|最高價|最好|高級/.test(q) && state.teas && state.teas.length) {
+        var priciest = state.teas.slice().sort(function (a,b) { return Number(b.price)-Number(a.price); })[0];
+        aiLastTeaName = priciest.name;
+        return '目前價格最高的是「' + priciest.name + '」，' + money(Number(priciest.price)||0) + '。價格高不一定最適合，喜歡清香或濃厚也會影響選擇。';
       }
-      if (/新手|推薦|適合|送禮|清香|濃|甜|苦|澀|挑茶|選茶/.test(q)) {
-        return '挑茶可以這樣選：\n・喜歡清香：包種茶或綠茶。\n・喜歡香氣明顯：烏龍茶或東方美人。\n・喜歡濃厚焙火香：鐵觀音。\n・喜歡甜潤順口：紅茶。\n・第一次喝：先從淡一點開始，比較容易喝出香氣。';
+      if (/幾種茶|幾款茶|共有幾|總共幾/.test(q)) return '目前系統菜單共有 ' + ((state.teas||[]).length) + ' 款茶。\n' + aiMenuText();
+      if (/推薦|適合|挑茶|選茶|喝什麼|哪杯|哪一款|新手|送禮|預算|以內|不超過|清香|不苦|怕苦|晚上喝|睡前喝/.test(q)) return aiRecommend(q);
+      if (teas.length && /多少錢|價格|價錢|幾元|幾塊/.test(q)) {
+        var qty = aiFindNumber(q, '杯|份|個');
+        var tea = teas[0];
+        if (qty > 1) return tea.name + '一杯 ' + money(Number(tea.price)||0) + '，' + qty + ' 杯共 ' + money((Number(tea.price)||0)*qty) + '。';
+        return tea.name + '目前是 ' + money(Number(tea.price)||0) + '。它的口感偏向：' + aiKnowledge[aiTopicForTea(tea)].taste + '。';
       }
-      if (/好處|健康|減肥|胃|功效/.test(q)) {
-        return '喝茶可以是日常飲品，但我不能用它判斷健康或治療問題。胃不舒服、正在吃藥或身體有狀況時，先少量嘗試，必要時問醫師或專業人員。';
+      if (/有哪些茶|目前.*茶|菜單|茶品|全部茶|所有茶/.test(q)) return aiMenuText() + '\n告訴我預算或口味，我可以直接幫你縮小選擇。';
+      if (/太苦|很苦|苦澀|太澀|澀味/.test(q)) {
+        return '茶太苦澀，通常是水太燙、泡太久或茶葉太多。\n立刻救：加一點熱水稀釋。\n下次：綠茶降到 75～85°C；烏龍第一泡縮短到 30～40 秒；茶葉先減少約三分之一。';
       }
-      if (/泡|水溫|時間|茶具|壺|杯|放多少|幾克/.test(q)) return aiBrewText(aiLastTopic);
-      if (/你好|哈囉|嗨|hello/i.test(q)) return '你好 🍵 想問哪一種茶？可以問我「烏龍茶怎麼泡」或「目前有哪些茶」。';
-      if (/謝謝|感謝/.test(q)) return '不客氣，慢慢喝，好茶值得等一下 🍵';
-      return '我先陪你聊茶 🍵 你可以問：\n・烏龍茶怎麼泡？\n・那冷泡呢？\n・目前有哪些茶？\n・新手適合喝什麼？\n・茶葉怎麼保存？';
+      if (/太淡|沒味道|味道淡|不香/.test(q)) {
+        return '茶太淡可以這樣調整：多放約三分之一茶葉、延長 15～30 秒，或提高水溫 5°C。冷泡太淡就多泡 2 小時。不要一次全改，才知道是哪個原因。';
+      }
+      if (/太濃|濃到|太強/.test(q)) return '太濃先加熱水稀釋；下一泡減少茶葉或縮短時間。冷泡太濃就加冷開水，味道會立刻柔和。';
+      if (/發霉|霉味|怪味|酸掉|變質|能喝嗎|可以喝嗎/.test(q) && /茶|茶葉/.test(q)) {
+        return '如果茶葉有發霉、酸味、油耗味或明顯怪味，不要勉強喝。受潮結塊也要小心；安全比省一點茶葉重要。';
+      }
+      if (/保存|放多久|受潮|密封|過期|冰箱保存/.test(q)) {
+        return '茶葉保存四原則：密封、避光、防潮、遠離異味。\n綠茶和清香型烏龍趁新鮮喝；紅茶、焙火茶通常較耐放；普洱茶要通風乾燥。放冰箱前一定要完全密封，拿出來先回溫再開，避免水氣凝結。';
+      }
+      if (/冷泡|冰茶|放冰箱泡|冷的/.test(q)) return aiColdText(aiLastTopic);
+      if (/咖啡因|睡不著|失眠|晚上|睡前/.test(q)) {
+        var info = aiKnowledge[aiLastTopic];
+        return aiLastTopic + '的咖啡因程度大約是「' + info.caffeine + '」。怕睡不著，建議下午早一點喝、泡淡一點、少量嘗試；冷泡也不是完全沒有咖啡因。';
+      }
+      if (/配什麼|搭配|蛋糕|甜點|辣|油膩|早餐|下午茶/.test(q)) {
+        return '搭配小訣竅：\n・蛋糕甜點：紅茶或東方美人，蜜香很合。\n・油膩食物：烏龍或普洱茶，口感較清爽。\n・辣的食物：冷泡茶或綠茶，清爽解膩。\n・早餐：紅茶順口，烏龍香氣明顯。';
+      }
+      if (/發酵|氧化|差別|種類|分類/.test(q) && /茶/.test(q)) {
+        return '簡單分：綠茶不發酵、清新；白茶輕微氧化、清甜；烏龍部分氧化、香氣多變；紅茶全氧化、甜潤；普洱茶後發酵、醇厚。包種和鐵觀音都屬於烏龍茶，只是香氣和焙火不同。';
+      }
+      if (/怎麼點|如何點|點單|結帳|取號|叫號|排隊/.test(q)) {
+        return '點單流程：到「🍵 茶莊點單」選茶加入購物車，確認金額後按「結帳並取號」；之後到「📺 叫號螢幕」看號碼。你也可以直接跟我說「幫我加入一杯高山烏龍」。';
+      }
+      if (/金庫|存入|支出|管理錢/.test(q)) {
+        return '第一個網站的金庫只能查看，不能存入、支出或管理錢。結帳收入會自動轉入「茶莊」金庫帳號。';
+      }
+      if (/好處|健康|減肥|胃|功效|藥/.test(q)) {
+        return '茶可以是日常飲品，但不能代替醫療判斷。胃不舒服、懷孕、正在吃藥或對咖啡因敏感時，先少量嘗試，必要時問醫師或專業人員。';
+      }
+      var ml = aiFindNumber(q, 'ml|毫升|cc');
+      if (ml && /放多少|幾克|茶葉量|比例/.test(q)) {
+        var grams = Math.max(2, Math.round(ml / 150 * 5));
+        return aiLastTopic + '泡 ' + ml + ' ml，茶葉大約放 ' + grams + ' 克。喜歡濃一點加 1～2 克，喜歡淡一點少 1～2 克。';
+      }
+      if (/泡|水溫|時間|茶具|壺|杯|放多少|幾克|怎麼喝|好喝/.test(q)) return aiBrewText(aiLastTopic);
+      if (teas.length || topics.length) {
+        var topic = aiLastTopic;
+        var teaInfo = aiKnowledge[topic];
+        var name = teas.length ? teas[0].name : topic;
+        var priceText = teas.length ? '，目前 ' + money(Number(teas[0].price)||0) : '';
+        return name + priceText + '：' + teaInfo.taste + '；咖啡因' + teaInfo.caffeine + '，適合' + teaInfo.suitable + '。\n想知道怎麼泡、冷泡，還是要我加入購物車？';
+      }
+      if (/為什麼|怎麼|如何|可以嗎|是不是/.test(q)) {
+        return '這題我先用茶的方式理解 🧠 你可以把問題說得更具體一點，例如茶名、想喝熱的或冷的、預算和口味。我也能回答泡茶、保存、比較、推薦和菜單價格。';
+      }
+      return '我聽到了，但還需要一點線索 🍵\n你可以這樣問我：\n・100元以內，清香不苦推薦哪杯？\n・比較東方美人和鐵觀音\n・3杯高山烏龍多少錢？\n・幫我加入一杯紅玉紅茶\n・茶太苦怎麼辦？';
+    }
+    function aiSuggestionsFor(answer) {
+      if (/不能查看/.test(answer)) return ['目前有哪些茶？', '100元以內推薦'];
+      if (/推薦|挑好了/.test(answer)) return ['幫我加入購物車', '換便宜一點的', '那冷泡呢？'];
+      if (/已經把|加入購物車/.test(answer)) return ['帶我去點單', '目前有哪些茶？'];
+      if (/冷泡/.test(answer)) return ['熱泡怎麼泡？', '茶葉怎麼保存？'];
+      if (/這樣泡/.test(answer)) return ['那冷泡呢？', '太苦怎麼辦？', '目前有哪些茶？'];
+      return ['100元以內推薦', '比較烏龍茶和紅茶', '目前有哪些茶？'];
     }
     function aiAsk(question) {
       var q = String(question || '').trim();
       if (!q) return;
       aiBubble(q, 'user');
-      window.setTimeout(function () { aiBubble(aiAnswer(q), 'assistant'); }, 220);
+      var thinking = aiBubble('IQ180 思考中… 🧠', 'assistant');
+      window.setTimeout(function () {
+        var answer = aiAnswer(q);
+        if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
+        aiBubble(answer, 'assistant', aiSuggestionsFor(answer));
+      }, 280);
     }
     document.querySelectorAll('[data-ai-question]').forEach(function (btn) {
       btn.addEventListener('click', function () { aiAsk(btn.getAttribute('data-ai-question')); });
@@ -2602,6 +2828,7 @@
     });
     $('aiClearBtn').addEventListener('click', aiReset);
     aiReset();
+
 
     /* ---------- Init ---------- */
     function renderAll() {
