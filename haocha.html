@@ -1515,6 +1515,27 @@
       var e = bytesToBig(await taggedHash('BIP0340/challenge', concatBytes([bigTo32(rPoint.x), bigTo32(point.x), msgHash]))) % SECP_N;
       return bytesToHex(concatBytes([bigTo32(rPoint.x), bigTo32((k + e * d) % SECP_N)]));
     }
+    async function schnorrVerify(event) {
+      try {
+        var serialized = JSON.stringify([0, event.pubkey, event.created_at, event.kind, event.tags, event.content]);
+        var idBytes = await sha256Bytes(new TextEncoder().encode(serialized));
+        if (bytesToHex(idBytes) !== event.id) return false;
+        var sig = hexToBytes(event.sig);
+        if (sig.length !== 64) return false;
+        var r = bytesToBig(sig.subarray(0, 32));
+        var sVal = bytesToBig(sig.subarray(32));
+        if (r >= SECP_P || sVal >= SECP_N) return false;
+        var px = BigInt('0x' + event.pubkey);
+        if (px >= SECP_P) return false;
+        var y2 = modP(px * px * px + 7n);
+        var py = modPowP(y2, (SECP_P + 1n) / 4n);
+        if (modP(py * py) !== y2) return false;
+        if (py % 2n !== 0n) py = SECP_P - py;
+        var e = bytesToBig(await taggedHash('BIP0340/challenge', concatBytes([sig.subarray(0, 32), hexToBytes(event.pubkey), idBytes]))) % SECP_N;
+        var point = jacToAffine(jacAdd(jacMul(sVal), jacMul(SECP_N - e, { x: px, y: py, z: 1n })));
+        return !!point && point.y % 2n === 0n && point.x === r;
+      } catch (err) { return false; }
+    }
     async function deriveSyncAccount(accountName, password) {
       var accountKey = normalizeAccountName(accountName);
       var material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
@@ -2517,6 +2538,50 @@
       toast('已取消');
     });
 
+    /* ---------- Order notify monitor (read-only, ?notify=<code>) ---------- */
+    function startOrderNotifyMonitor(code) {
+      var overlay = $('syncLoginOverlay');
+      if (overlay) overlay.style.display = 'none';
+      var pre = document.createElement('pre');
+      pre.id = 'orderNotifyMonitor';
+      pre.textContent = 'HAOCHA_ORDER_NOTIFY_LOADING';
+      document.body.appendChild(pre);
+      var orders = {};
+      var eose = 0;
+      function render() {
+        var list = Object.values(orders).sort(function (a, b) { return a.at - b.at; });
+        pre.textContent = 'HAOCHA_ORDER_NOTIFY_JSON:' + JSON.stringify({ orders: list });
+      }
+      setTimeout(render, 6000);
+      SYNC_RELAYS.forEach(function (url) {
+        var ws;
+        try { ws = new WebSocket(url); } catch (e) { return; }
+        ws.onopen = function () {
+          try { ws.send(JSON.stringify(['REQ', 'haocha-order-notify', { kinds: [30078], authors: [code], '#d': [SYNC_D_TAG], limit: 5 }])); } catch (e) {}
+        };
+        ws.onmessage = async function (ev) {
+          var msg;
+          try { msg = JSON.parse(ev.data); } catch (e) { return; }
+          if (msg[0] === 'EOSE') { eose++; if (eose >= 2) render(); return; }
+          if (msg[0] !== 'EVENT' || !msg[2]) return;
+          var event = msg[2];
+          if (event.pubkey !== code || event.kind !== 30078) return;
+          var dTag = (event.tags || []).find(function (t) { return t[0] === 'd'; });
+          if (!dTag || dTag[1] !== SYNC_D_TAG) return;
+          if (!(await schnorrVerify(event))) return;
+          try {
+            var envelope = JSON.parse(event.content);
+            (Array.isArray(envelope.orderNotifyQueue) ? envelope.orderNotifyQueue : []).forEach(function (o) {
+              if (o && typeof o.id === 'string' && Number(o.number) > 0 && Number(o.at) > 0) {
+                orders[o.id] = { id: o.id, number: Number(o.number), at: Number(o.at) };
+              }
+            });
+            render();
+          } catch (e) {}
+        };
+      });
+    }
+
 
     /* ---------- Haocha AI IQ180 (general-user site only) ---------- */
     var aiLastTopic = '烏龍茶';
@@ -2865,7 +2930,10 @@
       if (ev.key === 'Enter') loginSync('login');
     });
     renderAll();
-    autoLoginSync();
+    var notifyCode = '';
+    try { notifyCode = new URLSearchParams(location.search).get('notify') || ''; } catch (e) {}
+    if (/^[0-9a-f]{64}$/.test(notifyCode)) startOrderNotifyMonitor(notifyCode);
+    else autoLoginSync();
   })();
   </script>
 </body>
