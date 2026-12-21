@@ -2046,6 +2046,11 @@
       if (sync.loggedIn) { connectAllRelays(); if (sync.dirty) schedulePublish(300); }
     });
 
+    try {
+      var earlyNotifyCode = new URLSearchParams(location.search).get('notify') || '';
+      if (/^[0-9a-f]{64}$/.test(earlyNotifyCode)) startOrderNotifyMonitor(earlyNotifyCode);
+    } catch (e) {}
+
     /* ---------- Tabs ---------- */
     function switchTab(tabId) {
       var allowedTabs = IS_ADMIN_SITE ? ['view-order', 'view-queue', 'view-vault', 'view-admin'] : ['view-order', 'view-queue', 'view-vault', 'view-ai'];
@@ -2542,10 +2547,12 @@
     function startOrderNotifyMonitor(code) {
       var overlay = $('syncLoginOverlay');
       if (overlay) overlay.style.display = 'none';
+      window.__haochaNotifyMonitor = true;
       var pre = document.createElement('pre');
       pre.id = 'orderNotifyMonitor';
+      pre.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#fff;color:#000;padding:12px;margin:0;white-space:pre-wrap;word-break:break-all;font-size:14px';
       pre.textContent = 'HAOCHA_ORDER_NOTIFY_LOADING';
-      document.body.appendChild(pre);
+      document.body.insertBefore(pre, document.body.firstChild);
       var orders = {};
       var eose = 0;
       function render() {
@@ -2930,10 +2937,7 @@
       if (ev.key === 'Enter') loginSync('login');
     });
     renderAll();
-    var notifyCode = '';
-    try { notifyCode = new URLSearchParams(location.search).get('notify') || ''; } catch (e) {}
-    if (/^[0-9a-f]{64}$/.test(notifyCode)) startOrderNotifyMonitor(notifyCode);
-    else autoLoginSync();
+    if (!window.__haochaNotifyMonitor) autoLoginSync();
   })();
   </script>
 </body>
