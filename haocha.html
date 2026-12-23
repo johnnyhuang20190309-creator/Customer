@@ -1594,6 +1594,7 @@
     async function buildSyncEvent() {
       var envelope = await encryptSyncState();
       var createdAt = Math.max(Math.floor(Date.now() / 1000), sync.lastEventCreatedAt + 1);
+      sync.lastEventCreatedAt = createdAt;
       var event = {
         pubkey: sync.pubkey,
         created_at: createdAt,
@@ -1657,7 +1658,7 @@
         var msg;
         try { msg = JSON.parse(ev.data); } catch (e) { return; }
         if (msg[0] === 'EVENT' && msg[2]) handleRemoteEvent(msg[2]);
-        else if (msg[0] === 'EOSE') {
+        else if (msg[0] === 'EOSE' && msg[1] === 'haocha-sync') {
           sync.initialEose++;
           checkInitialFetch();
         } else if (msg[0] === 'OK') {
@@ -1744,8 +1745,29 @@
         var oldTea = teaVaultAccount();
         var oldTeaIds = {};
         ((oldTea && oldTea.ledger) || []).forEach(function (e) { oldTeaIds[e.id] = true; });
+        var localQueue = state.queue || [];
+        var localCurrentId = state.currentQueueId;
+        var localNext = Number(state.nextNumber) || 1;
+        var hadLocalChanges = sync.dirty;
         sync.applyingRemote = true;
         state = remoteState;
+        if (hadLocalChanges) {
+          // Keep this device's unpublished叫號 changes instead of losing them.
+          var rank = { waiting: 0, calling: 1, done: 2 };
+          var byId = {};
+          (state.queue || []).forEach(function (q) { byId[q.id] = q; });
+          localQueue.forEach(function (q) {
+            if (!byId[q.id]) { state.queue.push(q); byId[q.id] = q; }
+            else if ((rank[q.status] || 0) > (rank[byId[q.id].status] || 0)) byId[q.id].status = q.status;
+          });
+          state.queue.sort(function (a, b) { return (a.number - b.number) || (a.createdAt - b.createdAt); });
+          var localCur = state.queue.find(function (q) { return q.id === localCurrentId; });
+          if (localCur && localCur.status === 'calling') {
+            state.queue.forEach(function (q) { if (q.id !== localCur.id && q.status === 'calling') q.status = 'waiting'; });
+            state.currentQueueId = localCur.id;
+          }
+          state.nextNumber = Math.max(Number(state.nextNumber) || 1, localNext);
+        }
         sync.dirty = false;
         cart = {};
         if (oldPin !== state.pin) adminUnlocked = false;
@@ -1753,6 +1775,7 @@
         cacheSyncState();
         renderAll();
         sync.applyingRemote = false;
+        if (hadLocalChanges) { sync.dirty = true; schedulePublish(300); }
         updateSyncStatus('● 已同步其他裝置更新');
         var newTea = teaVaultAccount();
         var newIncome = ((newTea && newTea.ledger) || []).filter(function (e) { return e.type === 'in' && !oldTeaIds[e.id]; });
@@ -1846,10 +1869,19 @@
       var now = Date.now();
       var found = null;
       state.devices.forEach(function (d) { if (d.id === sync.deviceId) found = d; });
-      if (found) { found.label = deviceLabel(); found.lastSeen = now; }
-      else state.devices.push({ id: sync.deviceId, label: deviceLabel(), firstSeen: now, lastSeen: now });
+      var changed = false;
+      if (found) {
+        if (found.label !== deviceLabel()) { found.label = deviceLabel(); changed = true; }
+        found.lastSeen = now;
+      } else {
+        state.devices.push({ id: sync.deviceId, label: deviceLabel(), firstSeen: now, lastSeen: now });
+        changed = true;
+      }
       state.devices = state.devices.slice(-30);
-      save();
+      // Only publish when the device list really changed. Bumping updatedAt
+      // on every page load made stale cached state look newer than other
+      // devices' queue updates, so remote叫號 changes were ignored/overwritten.
+      if (changed) save(); else cacheSyncState();
     }
     function renderLoggedDevices() {
       var box = $('loggedDevicesBox');
@@ -1995,22 +2027,23 @@
           state = normalizeState(cached, sync.accountName);
           sync.loggedIn = true;
           if (!checkAdminDeviceBinding()) return;
-          registerDevice();
           hideSyncLogin();
           renderAll();
           updateSyncStatus('● 正在同步最新資料…');
           connectAllRelays();
           var cachedUpdatedAt = Number(state.updatedAt || 0);
           fetchInitialEvent(5000).then(function (remoteEvent) {
-            if (!sync.loggedIn || Number(state.updatedAt || 0) !== cachedUpdatedAt) return;
+            if (!sync.loggedIn) return;
             var remoteUpdatedAt = 0;
             try { remoteUpdatedAt = Number(JSON.parse(remoteEvent.content).updatedAt || 0); } catch (e) {}
-            if (cachedUpdatedAt > remoteUpdatedAt) {
+            if (Number(state.updatedAt || 0) === cachedUpdatedAt && cachedUpdatedAt > remoteUpdatedAt) {
+              // Local cache really is newer (unsynced local changes): push it.
               sync.dirty = true;
               schedulePublish(100);
-            } else {
+            } else if (!sync.dirty) {
               updateSyncStatus('● 已同步');
             }
+            registerDevice();
           });
         } else {
           showSyncLogin('');
@@ -2036,14 +2069,37 @@
         updateSyncStatus('尚未登入同步主帳號');
       }
     }
+    function requestLatestSync() {
+      // Re-ask relays for the newest state. Live pushes can be missed
+      // (sleeping tab, relay hiccup); this makes叫號 catch up within seconds.
+      if (!sync.loggedIn || !sync.pubkey) return;
+      Object.values(sync.sockets).forEach(function (ws) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          try {
+            ws.send(JSON.stringify(['REQ', 'haocha-sync-poll', {
+              kinds: [30078], authors: [sync.pubkey], '#d': [SYNC_D_TAG], limit: 1
+            }]));
+          } catch (e) {}
+        }
+      });
+    }
     setInterval(function () {
       if (!sync.loggedIn) return;
       connectAllRelays();
       if (sync.dirty) schedulePublish(300);
-      else if (openSocketCount()) updateSyncStatus('● 已同步');
-    }, 15000);
+      else requestLatestSync();
+    }, 10000);
     window.addEventListener('online', function () {
-      if (sync.loggedIn) { connectAllRelays(); if (sync.dirty) schedulePublish(300); }
+      if (sync.loggedIn) { connectAllRelays(); requestLatestSync(); if (sync.dirty) schedulePublish(300); }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && sync.loggedIn) {
+        connectAllRelays(); requestLatestSync();
+        if (sync.dirty) schedulePublish(300);
+      }
+    });
+    window.addEventListener('focus', function () {
+      if (sync.loggedIn) { connectAllRelays(); requestLatestSync(); }
     });
 
     try {
