@@ -1163,12 +1163,12 @@
         primaryAccountId: null,
         accounts: [],
         teas: [
-          { id: uid(), name: '高山烏龍', category: '烏龍茶', price: 120 },
-          { id: uid(), name: '紅玉紅茶', category: '紅茶', price: 100 },
-          { id: uid(), name: '東方美人', category: '烏龍茶', price: 150 },
-          { id: uid(), name: '文山包種', category: '包種茶', price: 90 },
-          { id: uid(), name: '鐵觀音', category: '烏龍茶', price: 110 },
-          { id: uid(), name: '冷泡茶', category: '冷泡', price: 60 }
+          { id: 'tea-gaoshan-wulong', name: '高山烏龍', category: '烏龍茶', price: 120 },
+          { id: 'tea-hongyu', name: '紅玉紅茶', category: '紅茶', price: 100 },
+          { id: 'tea-dongfang-meiren', name: '東方美人', category: '烏龍茶', price: 150 },
+          { id: 'tea-wenshan-baozhong', name: '文山包種', category: '包種茶', price: 90 },
+          { id: 'tea-tieguanyin', name: '鐵觀音', category: '烏龍茶', price: 110 },
+          { id: 'tea-lengpao', name: '冷泡茶', category: '冷泡', price: 60 }
         ],
         queue: [],
         devices: [],
@@ -1404,7 +1404,9 @@
       s.pin = typeof s.pin === 'string' && s.pin ? s.pin : base.pin;
       s.primaryAccountId = s.primaryAccountId || null;
       s.accounts = Array.isArray(s.accounts) ? s.accounts : [];
-      s.teas = Array.isArray(s.teas) ? s.teas : base.teas;
+      // An empty tea list means the menu was lost; restore the default teas
+      // so ordering and the AI live menu work again on every device.
+      s.teas = (Array.isArray(s.teas) && s.teas.length) ? s.teas : base.teas;
       s.queue = Array.isArray(s.queue) ? s.queue : [];
       s.devices = Array.isArray(s.devices) ? s.devices : [];
       s.orderNotifyQueue = (Array.isArray(s.orderNotifyQueue) ? s.orderNotifyQueue : []).filter(function (o) {
