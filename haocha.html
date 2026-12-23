@@ -860,6 +860,11 @@
     .ai-compose .btn { flex: 0 0 auto; }
     .ai-followups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .ai-followup { border: 1.5px solid var(--border); background: #fff; color: var(--tea-dark); border-radius: 999px; padding: 6px 10px; font-weight: 800; cursor: pointer; }
+    .ai-live-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+    .ai-live-tea { border: 1.5px solid var(--border); background: #fff; border-radius: 14px; padding: 12px; text-align: left; cursor: pointer; }
+    .ai-live-tea b { display: block; color: var(--tea-dark); font-size: 1.05rem; }
+    .ai-live-tea span { color: var(--muted); font-size: .9rem; }
+    .ai-live-tea strong { display: block; margin-top: 6px; color: var(--tea); font-size: 1.1rem; }
     @media (max-width: 640px) { .ai-bubble { max-width: 94%; } .ai-hero { padding: 18px; } }
   </style>
 </head>
@@ -1052,6 +1057,14 @@
         <div class="ai-hero">
           <h2>🤖 好茶茶莊AI</h2>
           <p>IQ180 模式：會記住喜好、比較茶、依預算推薦、算價格，還能幫你加入購物車。</p>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🔗 主系統目前茶品與價格</h2>
+            <span class="muted" id="aiLiveMenuStatus">連線中…</span>
+          </div>
+          <p class="muted" style="margin:0">這裡直接連到好茶茶莊主系統，管理員改茶品或價格，這裡會自動更新。點一款茶可以問我。</p>
+          <div class="ai-live-menu" id="aiLiveMenu"></div>
         </div>
         <div class="card">
           <div class="card-head">
@@ -2963,7 +2976,25 @@
       if (ev.key === 'Enter') $('aiSendBtn').click();
     });
     $('aiClearBtn').addEventListener('click', aiReset);
+    function aiRenderLiveMenu() {
+      var box = $('aiLiveMenu');
+      var status = $('aiLiveMenuStatus');
+      if (!box) return;
+      var teas = state.teas || [];
+      if (status) status.textContent = sync.loggedIn ? '● 已連線主系統' : '尚未登入主系統';
+      box.innerHTML = teas.length ? teas.map(function (tea) {
+        return '<button type="button" class="ai-live-tea" data-ai-tea="' + esc(tea.name) + '">' +
+          '<b>' + esc(tea.emoji || '🍵') + ' ' + esc(tea.name) + '</b>' +
+          '<span>' + esc(tea.category || '茶品') + '</span>' +
+          '<strong>' + money(Number(tea.price) || 0) + '</strong></button>';
+      }).join('') : '<p class="muted">主系統目前沒有茶品。</p>';
+      box.querySelectorAll('[data-ai-tea]').forEach(function (btn) {
+        btn.addEventListener('click', function () { aiAsk(btn.getAttribute('data-ai-tea') + '多少錢？'); });
+      });
+    }
     aiReset();
+    aiRenderLiveMenu();
+    window.setInterval(aiRenderLiveMenu, 3000);
 
 
     /* ---------- Init ---------- */
