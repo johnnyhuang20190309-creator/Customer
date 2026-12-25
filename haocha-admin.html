@@ -1303,7 +1303,7 @@
           sync.dirty = true;
         }
         cacheSyncState();
-        if (!sync.applyingRemote) schedulePublish();
+        if (!sync.applyingRemote) { schedulePublish(); scheduleBoardPublish(); }
       } else {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       }
@@ -1683,9 +1683,10 @@
       sync.sockets[url] = ws;
       ws.onopen = function () {
         try {
-          ws.send(JSON.stringify(['REQ', 'haocha-sync', {
+          if (sync.pubkey) ws.send(JSON.stringify(['REQ', 'haocha-sync', {
             kinds: [30078], authors: [sync.pubkey], '#d': [SYNC_D_TAG], limit: 1
           }]));
+          boardRequest(ws);
         } catch (e) {}
         if (sync.loggedIn && sync.dirty) schedulePublish(300);
         else if (sync.loggedIn) updateSyncStatus('● 已同步');
@@ -1693,7 +1694,7 @@
       ws.onmessage = function (ev) {
         var msg;
         try { msg = JSON.parse(ev.data); } catch (e) { return; }
-        if (msg[0] === 'EVENT' && msg[2]) handleRemoteEvent(msg[2]);
+        if (msg[0] === 'EVENT' && msg[2]) { if (msg[2].pubkey === BOARD_PUBKEY) handleBoardEvent(msg[2]); else handleRemoteEvent(msg[2]); }
         else if (msg[0] === 'EOSE' && msg[1] === 'haocha-sync') {
           sync.initialEose++;
           checkInitialFetch();
@@ -2137,6 +2138,104 @@
     window.addEventListener('focus', function () {
       if (sync.loggedIn) { connectAllRelays(); requestLatestSync(); }
     });
+
+
+    /* ---------- Public board: menu + queue for every account ---------- */
+    // The admin site publishes teas/queue to a public signed board.
+    // The general site reads it no matter which account is logged in.
+    // Vault/account data is never on the board.
+    var BOARD_PUBKEY = '711c5ed7754ec67c37db0c5469b2d789ff05dc8ab4fa96551e5f5dd6893a25ce';
+    var BOARD_SECRET = 'efeaa052af8f006ce4279596c4e65fefe4c570e813f66253045d6db9e43cb05f';
+    var BOARD_D_TAG = 'haocha-tea-system/public-board-v1';
+    var boardLastAt = 0;
+    var boardPublishTimer = null;
+    var boardLastCreatedAt = 0;
+    function boardRequest(ws) {
+      try {
+        ws.send(JSON.stringify(['REQ', 'haocha-board', {
+          kinds: [30078], authors: [BOARD_PUBKEY], '#d': [BOARD_D_TAG], limit: 1
+        }]));
+      } catch (e) {}
+    }
+    function scheduleBoardPublish() {
+      if (!isAdminSite() || !BOARD_SECRET) return;
+      if (boardPublishTimer) clearTimeout(boardPublishTimer);
+      boardPublishTimer = setTimeout(publishBoard, 600);
+    }
+    async function publishBoard() {
+      if (!isAdminSite() || !BOARD_SECRET || !openSocketCount()) { connectAllRelays(); return; }
+      try {
+        var board = {
+          v: 1,
+          updatedAt: Date.now(),
+          teas: state.teas || [],
+          queue: state.queue || [],
+          currentQueueId: state.currentQueueId,
+          nextNumber: state.nextNumber
+        };
+        var createdAt = Math.max(Math.floor(Date.now() / 1000), boardLastCreatedAt + 1);
+        boardLastCreatedAt = createdAt;
+        var event = {
+          pubkey: BOARD_PUBKEY,
+          created_at: createdAt,
+          kind: 30078,
+          tags: [['d', BOARD_D_TAG]],
+          content: JSON.stringify(board)
+        };
+        var serialized = JSON.stringify([0, event.pubkey, event.created_at, event.kind, event.tags, event.content]);
+        var idBytes = await sha256Bytes(new TextEncoder().encode(serialized));
+        event.id = bytesToHex(idBytes);
+        event.sig = await schnorrSign(idBytes, hexToBytes(BOARD_SECRET));
+        Object.values(sync.sockets).forEach(function (ws) {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            try { ws.send(JSON.stringify(['EVENT', event])); } catch (e) {}
+          }
+        });
+      } catch (e) {}
+    }
+    async function handleBoardEvent(event) {
+      if (isAdminSite()) return;
+      if (!event || event.pubkey !== BOARD_PUBKEY || event.kind !== 30078) return;
+      var dTag = (event.tags || []).find(function (t) { return t[0] === 'd'; });
+      if (!dTag || dTag[1] !== BOARD_D_TAG) return;
+      var board;
+      try { board = JSON.parse(event.content); } catch (e) { return; }
+      if (!board || Number(board.updatedAt) <= boardLastAt) return;
+      if (!(await schnorrVerify(event))) return;
+      applyBoard(board);
+    }
+    function applyBoard(board) {
+      if (isAdminSite() || !board) return;
+      boardLastAt = Number(board.updatedAt) || boardLastAt;
+      if (Array.isArray(board.teas) && board.teas.length) state.teas = board.teas;
+      var boardQueue = Array.isArray(board.queue) ? board.queue : [];
+      var boardIds = {};
+      boardQueue.forEach(function (q) { boardIds[q.id] = true; });
+      // Keep tickets this device took that the board does not know yet.
+      var localExtra = (state.queue || []).filter(function (q) { return !boardIds[q.id]; });
+      state.queue = boardQueue.concat(localExtra);
+      state.queue.sort(function (a, b) { return (a.number - b.number) || (a.createdAt - b.createdAt); });
+      state.currentQueueId = board.currentQueueId || null;
+      state.nextNumber = Math.max(Number(board.nextNumber) || 1, Number(state.nextNumber) || 1);
+      try { localStorage.setItem('haocha-public-board', JSON.stringify(board)); } catch (e) {}
+      renderAll();
+    }
+    function initBoard() {
+      if (!isAdminSite()) {
+        try {
+          var cached = JSON.parse(localStorage.getItem('haocha-public-board') || 'null');
+          if (cached) applyBoard(cached);
+        } catch (e) {}
+      }
+      connectAllRelays();
+      setInterval(function () {
+        connectAllRelays();
+        Object.values(sync.sockets).forEach(function (ws) {
+          if (ws && ws.readyState === WebSocket.OPEN) boardRequest(ws);
+        });
+        if (isAdminSite() && sync.loggedIn) scheduleBoardPublish();
+      }, 10000);
+    }
 
     try {
       var earlyNotifyCode = new URLSearchParams(location.search).get('notify') || '';
