@@ -1382,7 +1382,11 @@
       initialResolve: null,
       initialTimer: null,
       lastEventCreatedAt: 0,
-      deviceId: ''
+      deviceId: '',
+      // Each open page/tab gets its own instance id. Two tabs on the same
+      // device share deviceId, so sync must tell pages apart by instance,
+      // otherwise one tab ignores the other tab's叫號 updates as its own echo.
+      instanceId: uid() + uid()
     };
     try {
       sync.deviceId = localStorage.getItem('haocha-device-id') || '';
@@ -1608,6 +1612,7 @@
         accountName: sync.accountName,
         updatedAt: state.updatedAt,
         deviceId: sync.deviceId,
+        instanceId: sync.instanceId,
         orderNotifyQueue: state.orderNotifyQueue || [],
         comp: zipped ? 'gzip' : 'none',
         iv: bytesToBase64(iv),
@@ -1764,7 +1769,7 @@
       sync.lastEventCreatedAt = Math.max(sync.lastEventCreatedAt, Number(event.created_at) || 0);
       var envelope;
       try { envelope = JSON.parse(event.content); } catch (e) { return; }
-      if (!envelope || envelope.deviceId === sync.deviceId) {
+      if (!envelope || envelope.instanceId === sync.instanceId) {
         if (envelope && envelope.updatedAt >= state.updatedAt) updateSyncStatus('● 已同步');
         return;
       }
@@ -2705,6 +2710,12 @@
     renderAll();
     if (!window.__haochaNotifyMonitor) autoLoginSync();
   })();
+  </script>
+  <script>
+  // 永遠先抓最新版，沒網路時才用上次存下的畫面
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
   </script>
 </body>
 </html>
